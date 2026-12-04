@@ -3,6 +3,7 @@ import { KeyRound } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/AuthProvider";
 import { CampoSenha } from "./CampoSenha";
+import { emailComBiometria, salvarBiometria } from "../lib/biometria";
 
 /** 1º acesso com senha provisória: a pessoa cria a própria senha antes de usar o sistema */
 export function ForcePasswordChange() {
@@ -24,6 +25,8 @@ export function ForcePasswordChange() {
       // o Supabase recusa repetir a mesma senha
       return setErro(/different|same/i.test(error.message) ? "Escolha uma senha diferente da provisória." : error.message);
     }
+    // se o login está guardado na biometria deste aparelho, guarda a senha nova
+    if (usuario?.email && emailComBiometria() === usuario.email) await salvarBiometria(usuario.email, password).catch(() => {});
     await supabase.rpc("estoque_senha_trocada");
     await refreshProfile();
     setSaving(false);

@@ -15,6 +15,7 @@ import { Projetos } from "./pages/Projetos";
 import { ProjetoDetalhe } from "./pages/ProjetoDetalhe";
 import { Movimentacoes } from "./pages/Movimentacoes";
 import { Logs } from "./pages/Logs";
+import { Configuracoes } from "./pages/Configuracoes";
 import { ControleAcesso } from "./pages/ControleAcesso";
 import { Assistente } from "./pages/Assistente";
 import { Relatorios } from "./pages/Relatorios";
@@ -47,6 +48,7 @@ function Rotas() {
         <Route path="assistente" element={<Exige permissao="assistente:usar"><Assistente /></Exige>} />
         <Route path="acesso" element={<Exige permissao="acesso:gerenciar"><ControleAcesso /></Exige>} />
         <Route path="logs" element={<Exige permissao="logs:ver"><Logs /></Exige>} />
+        <Route path="configuracoes" element={<Configuracoes />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

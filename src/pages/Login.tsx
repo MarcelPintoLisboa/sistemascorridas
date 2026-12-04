@@ -1,8 +1,13 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Fingerprint, ScanFace } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { Logo } from "../components/Logo";
 import { LoginError, useAuth } from "../auth/AuthProvider";
 import { CampoSenha } from "../components/CampoSenha";
+import {
+  biometriaDisponivel, confirmarBiometria, emailComBiometria, lerComBiometria,
+  marcarRecusaBiometria, recusouBiometria, removerBiometria, salvarBiometria, SAIU_AGORA,
+} from "../lib/biometria";
 
 // Login: validação por campo, descobre se o erro é no
 // e-mail ou na senha, e oferece "Esqueci minha senha" depois de 3 tentativas.
@@ -29,6 +34,61 @@ export function Login() {
   const [senhaErr, setSenhaErr] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const tentativasErradas = useRef(0);
+  /** nome do recurso (Face ID, digital...) quando a biometria está ligada neste aparelho */
+  const [bio, setBio] = useState<string | null>(null);
+  const autoTentou = useRef(false);
+
+  useEffect(() => {
+    (async () => {
+      const tipo = await biometriaDisponivel();
+      const salvo = emailComBiometria();
+      if (!tipo || !salvo) return;
+      setBio(tipo);
+      setEmail(salvo);
+      // abre a biometria sozinho ao abrir o app (menos logo depois de clicar em Sair)
+      if (!autoTentou.current && !sessionStorage.getItem(SAIU_AGORA)) {
+        autoTentou.current = true;
+        onBiometria();
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** depois de entrar com senha, oferece guardar o login na biometria do aparelho */
+  async function oferecerBiometria(mail: string, senha: string) {
+    const tipo = await biometriaDisponivel();
+    const e = mail.trim().toLowerCase();
+    if (!tipo || recusouBiometria()) return;
+    const salvo = emailComBiometria();
+    if (salvo === e) return salvarBiometria(e, senha); // mantém a senha guardada atualizada
+    if (!window.confirm(`Entrar com ${tipo} da próxima vez?
+
+Você entra sem digitar a senha. Ela fica guardada com segurança neste aparelho. Dá para mudar depois em Configurações.`)) {
+      marcarRecusaBiometria();
+      return;
+    }
+    if (await confirmarBiometria(`Ativar ${tipo}`)) await salvarBiometria(e, senha);
+  }
+
+  async function onBiometria() {
+    setAviso(null);
+    clearAuthNotice();
+    const cred = await lerComBiometria();
+    if (!cred) return;
+    setLoading(true);
+    try {
+      await signIn(cred.email, cred.password);
+    } catch (e) {
+      if (e instanceof LoginError && e.code === "credenciais") {
+        // a senha mudou: apaga o login guardado e pede a senha nova
+        await removerBiometria();
+        setBio(null);
+        setAviso({ tipo: "info", texto: "Sua senha mudou. Entre com a senha nova para ativar a biometria de novo." });
+      } else setAviso({ tipo: "erro", texto: (e as Error).message });
+    } finally {
+      setLoading(false);
+    }
+  }
 
   // aviso vindo da conta (desativada, sem acesso, e-mail não confirmado) depois de tentar entrar
   const avisoAtual: Aviso | null = aviso ?? (authNotice ? { tipo: "erro", texto: authNotice } : null);
@@ -49,6 +109,8 @@ export function Login() {
     try {
       await signIn(email, password);
       tentativasErradas.current = 0;
+      sessionStorage.removeItem(SAIU_AGORA);
+      await oferecerBiometria(email, password);
     } catch (e) {
       const err = e instanceof LoginError ? e : new LoginError("outro", (e as Error).message);
       if (err.code === "credenciais") {
@@ -117,6 +179,11 @@ export function Login() {
         </label>
         <button type="button" className="link-esqueci" onClick={onForgot}>Esqueci minha senha</button>
         <button className="btn primario grande" disabled={loading}>{loading ? "Entrando..." : "Entrar"}</button>
+        {bio && (
+          <button type="button" className="btn grande" disabled={loading} onClick={onBiometria}>
+            {/face|facial/i.test(bio) ? <ScanFace size={20} /> : <Fingerprint size={20} />} Entrar com {bio}
+          </button>
+        )}
       </form>
     </div>
   );

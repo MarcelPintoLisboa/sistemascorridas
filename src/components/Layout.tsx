@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { BarChart3, Boxes, ClipboardList, History, LayoutDashboard, LogOut, Menu, MessageSquare, ScrollText, ShieldCheck, X } from "lucide-react";
+import { BarChart3, Boxes, ClipboardList, History, LayoutDashboard, LogOut, Menu, MessageSquare, ScrollText, Settings, ShieldCheck, X } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 import { Logo } from "./Logo";
 
@@ -17,6 +17,7 @@ export function Layout() {
     { para: "/assistente", rotulo: "Assistente IA", icone: MessageSquare, ok: pode("assistente:usar") },
     { para: "/acesso", rotulo: "Controle de acesso", icone: ShieldCheck, ok: pode("acesso:gerenciar") },
     { para: "/logs", rotulo: "Logs", icone: ScrollText, ok: pode("logs:ver") },
+    { para: "/configuracoes", rotulo: "Configurações", icone: Settings, ok: true },
   ].filter((i) => i.ok);
 
   return (

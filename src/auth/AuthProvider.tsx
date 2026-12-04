@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
+import { SAIU_AGORA } from "../lib/biometria";
 import type { Permissao } from "../lib/permissoes";
 import type { Perfil, Usuario } from "../lib/types";
 
@@ -156,6 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await supabase.rpc("estoque_registrar_acesso"); // registra o login no log de auditoria
     },
     async sair() {
+      sessionStorage.setItem(SAIU_AGORA, "1");
       await supabase.auth.signOut();
     },
     authNotice,
