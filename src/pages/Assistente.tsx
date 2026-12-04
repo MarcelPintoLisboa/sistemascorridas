@@ -41,7 +41,11 @@ export function Assistente() {
     });
     setPensando(false);
     if (error || data?.erro) {
-      const t = data?.erro ?? (await lerErroFuncao(error)) ?? msgErro(error);
+      let t: string = data?.erro ?? (await lerErroFuncao(error)) ?? msgErro(error);
+      // função ainda não publicada no Supabase ou sem as chaves da Anthropic
+      if (/not found|failed to send|404|ESTOQUE_ASSISTENTE|ANTHROPIC_API_KEY|não configurad/i.test(t)) {
+        t = "O Assistente IA ainda não está configurado no servidor. O administrador precisa publicar a função estoque-assistente no Supabase e cadastrar a chave da Anthropic (veja o README, seção Assistente IA).";
+      }
       return setMsgs((m) => [...m, { autor: "erro", texto: t }]);
     }
     if (data.sessao_id && data.sessao_id !== sessaoId) {
