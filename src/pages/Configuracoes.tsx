@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Fingerprint, ScanFace, Settings } from "lucide-react";
+import { Fingerprint, KeyRound, ScanFace, Settings } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { useAuth } from "../auth/AuthProvider";
 import { supabase } from "../lib/supabase";
@@ -13,10 +13,11 @@ export function Configuracoes() {
       <div className="cabecalho">
         <div>
           <h1><Settings size={24} /> Configurações</h1>
-          <p className="ajuda">Preferências deste aparelho.</p>
+          <p className="ajuda">Sua senha e as preferências deste aparelho.</p>
         </div>
       </div>
       <Biometria />
+      <MinhaSenha />
     </div>
   );
 }
@@ -121,5 +122,52 @@ function ConfirmarSenhaModal({ email, nome, aoFechar, aoLigar }: { email: string
         </div>
       </form>
     </Modal>
+  );
+}
+
+/** Qualquer usuário troca a própria senha (confirma a senha atual antes) */
+function MinhaSenha() {
+  const { usuario } = useAuth();
+  const [atual, setAtual] = useState("");
+  const [nova, setNova] = useState("");
+  const [confirma, setConfirma] = useState("");
+  const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [salvando, setSalvando] = useState(false);
+
+  async function salvar(e: React.FormEvent) {
+    e.preventDefault();
+    setMsg(null);
+    if (!usuario) return;
+    if (!atual) return setMsg({ tipo: "erro", texto: "Informe a senha atual." });
+    if (nova.length < 6) return setMsg({ tipo: "erro", texto: "A senha nova deve ter pelo menos 6 caracteres." });
+    if (nova !== confirma) return setMsg({ tipo: "erro", texto: "As senhas não conferem." });
+    setSalvando(true);
+    const { error: errAtual } = await supabase.auth.signInWithPassword({ email: usuario.email, password: atual });
+    if (errAtual) {
+      setSalvando(false);
+      return setMsg({ tipo: "erro", texto: /invalid login/i.test(errAtual.message) ? "Senha atual incorreta." : errAtual.message });
+    }
+    const { error } = await supabase.auth.updateUser({ password: nova });
+    if (error) {
+      setSalvando(false);
+      return setMsg({ tipo: "erro", texto: /different|same/i.test(error.message) ? "A senha nova precisa ser diferente da atual." : error.message });
+    }
+    if (emailComBiometria() === usuario.email) await salvarBiometria(usuario.email, nova).catch(() => {});
+    setSalvando(false);
+    setAtual(""); setNova(""); setConfirma("");
+    setMsg({ tipo: "ok", texto: "Senha alterada. Use a senha nova nos próximos acessos." });
+  }
+
+  return (
+    <section className="cartao" style={{ marginTop: "1rem" }}>
+      <h2><KeyRound size={20} /> Alterar minha senha</h2>
+      <form className="form" onSubmit={salvar} noValidate style={{ maxWidth: 420 }}>
+        <label>Senha atual<CampoSenha autoComplete="current-password" value={atual} onChange={(e) => { setAtual(e.target.value); setMsg(null); }} /></label>
+        <label>Senha nova<CampoSenha autoComplete="new-password" placeholder="mínimo 6 caracteres" value={nova} onChange={(e) => { setNova(e.target.value); setMsg(null); }} /></label>
+        <label>Confirmar senha nova<CampoSenha autoComplete="new-password" value={confirma} onChange={(e) => { setConfirma(e.target.value); setMsg(null); }} /></label>
+        {msg && <div className={msg.tipo === "ok" ? "sucesso" : "erro"}>{msg.texto}</div>}
+        <div className="acoes"><button className="btn primario" disabled={salvando}>{salvando ? "Salvando..." : "Alterar senha"}</button></div>
+      </form>
+    </section>
   );
 }

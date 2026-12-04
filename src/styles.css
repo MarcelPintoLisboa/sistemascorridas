@@ -361,3 +361,4 @@ input.invalido:focus { box-shadow: 0 0 0 3px rgba(185, 28, 28, .15); }
 .lista-categorias li .nome { flex: 1; font-weight: 600; }
 .lista-categorias li input { flex: 1; }
 .linha-senha select { flex: 1; }
+.btn.btn-senha { padding: .3rem .6rem; font-size: .8rem; gap: .3rem; white-space: nowrap; }

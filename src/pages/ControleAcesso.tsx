@@ -4,6 +4,8 @@ import { msgErro, supabase } from "../lib/supabase";
 import { PERMISSOES } from "../lib/permissoes";
 import { generatePassword } from "../lib/password";
 import { useAuth } from "../auth/AuthProvider";
+import { CampoSenha } from "../components/CampoSenha";
+import { emailComBiometria, salvarBiometria } from "../lib/biometria";
 import { Modal } from "../components/Modal";
 import type { Perfil, Usuario } from "../lib/types";
 
@@ -119,7 +121,7 @@ function AbaUsuarios({ usuarios, perfis, recarregar, setErro }: {
                   </td>
                   <td className="acoes-linha">
                     <button className="btn-icone" title="Editar dados" onClick={() => setEditar(u)}><Pencil size={16} /></button>
-                    <button className="btn-icone" title="Gerar senha provisória" onClick={() => setSenhaDe(u)}><KeyRound size={16} /></button>
+                    <button className="btn btn-senha" title="Alterar a senha deste usuário" onClick={() => setSenhaDe(u)}><KeyRound size={15} /> Alterar senha</button>
                     {!souEu && <button className="btn-icone" title="Excluir usuário" onClick={() => excluir(u)}><Trash2 size={16} /></button>}
                   </td>
                 </tr>
@@ -255,35 +257,91 @@ function EditarUsuarioModal({ usuario, aoFechar, aoSalvar }: { usuario: Usuario;
   );
 }
 
+/** Alterar a senha de um usuário: gerar uma provisória ou digitar a senha escolhida */
 function SenhaModal({ usuario, aoFechar, aoSalvar }: { usuario: Usuario; aoFechar: () => void; aoSalvar: () => void }) {
-  const [senha] = useState(() => generatePassword());
-  const [feito, setFeito] = useState(false);
+  const { usuario: eu, refreshProfile } = useAuth();
+  const souEu = usuario.id === eu?.id;
+  const [modo, setModo] = useState<"gerar" | "digitar">(souEu ? "digitar" : "gerar");
+  const [gerada, setGerada] = useState(() => generatePassword());
+  const [senha, setSenha] = useState("");
+  const [confirma, setConfirma] = useState("");
+  const [exigirTroca, setExigirTroca] = useState(!souEu);
+  const [feito, setFeito] = useState<string | null>(null);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
 
-  async function salvar() {
+  async function salvar(ev: React.FormEvent) {
+    ev.preventDefault();
     setErro("");
+    const nova = modo === "gerar" ? gerada : senha;
+    if (modo === "digitar") {
+      if (senha.length < 6) return setErro("A senha deve ter pelo menos 6 caracteres.");
+      if (senha !== confirma) return setErro("As senhas não conferem.");
+    }
     setSalvando(true);
-    const { error } = await supabase.rpc("estoque_redefinir_senha", { p_usuario_id: usuario.id, p_password: senha });
+    const { error } = await supabase.rpc("estoque_definir_senha", {
+      p_usuario_id: usuario.id, p_password: nova, p_exigir_troca: souEu ? false : exigirTroca,
+    });
     setSalvando(false);
-    if (error) return setErro(msgErro(error));
-    setFeito(true);
+    if (error) {
+      return setErro(/estoque_definir_senha/.test(error.message)
+        ? "Falta rodar no Supabase a migration 20261204000500_estoque_definir_senha.sql."
+        : msgErro(error));
+    }
+    if (souEu) {
+      if (emailComBiometria() === usuario.email) await salvarBiometria(usuario.email, nova).catch(() => {});
+      await refreshProfile();
+    }
+    setFeito(nova);
     aoSalvar();
   }
 
+  if (feito) {
+    return (
+      <Modal titulo={`Senha alterada - ${nomeDe(usuario)}`} aoFechar={aoFechar}>
+        {souEu ? <div className="sucesso">Sua senha foi alterada. Use a senha nova nos próximos acessos.</div>
+          : <SenhaGerada email={usuario.email} senha={feito} />}
+        {!souEu && (
+          <p className="ajuda">{exigirTroca ? "No próximo acesso a pessoa vai criar uma senha só dela." : "A pessoa entra com esta senha normalmente."}</p>
+        )}
+        <div className="acoes"><button className="btn primario" onClick={aoFechar}>Concluir</button></div>
+      </Modal>
+    );
+  }
+
   return (
-    <Modal titulo={`Senha provisória - ${nomeDe(usuario)}`} aoFechar={aoFechar}>
-      {feito ? <SenhaGerada email={usuario.email} senha={senha} /> : (
-        <div className="form">
-          <p>Gera uma nova senha provisória. No próximo acesso a pessoa vai precisar criar uma senha nova.</p>
-          <p className="ajuda">Atenção: o login pode ser compartilhado com os outros sistemas da empresa; a nova senha vale para todos.</p>
-          {erro && <div className="erro">{erro}</div>}
+    <Modal titulo={`Alterar senha - ${nomeDe(usuario)}`} aoFechar={aoFechar}>
+      <form className="form" onSubmit={salvar} noValidate>
+        <div className="segmentado">
+          <button type="button" className={modo === "gerar" ? "ativo" : ""} onClick={() => { setModo("gerar"); setErro(""); }}>Gerar senha</button>
+          <button type="button" className={modo === "digitar" ? "ativo" : ""} onClick={() => { setModo("digitar"); setErro(""); }}>Digitar a senha</button>
         </div>
-      )}
-      <div className="acoes">
-        <button type="button" className="btn" onClick={aoFechar}>{feito ? "Concluir" : "Cancelar"}</button>
-        {!feito && <button className="btn primario" disabled={salvando} onClick={salvar}>{salvando ? "Gerando..." : "Gerar senha provisória"}</button>}
-      </div>
+        {modo === "gerar" ? (
+          <label>Senha gerada
+            <div className="linha-senha">
+              <input value={gerada} readOnly className="senha-mono" />
+              <button type="button" className="btn" title="Gerar outra" onClick={() => setGerada(generatePassword())}><RefreshCw size={16} /></button>
+            </div>
+          </label>
+        ) : (
+          <>
+            <label>Senha nova<CampoSenha autoComplete="new-password" placeholder="mínimo 6 caracteres" value={senha} onChange={(e) => { setSenha(e.target.value); setErro(""); }} autoFocus /></label>
+            <label>Confirmar senha nova<CampoSenha autoComplete="new-password" value={confirma} onChange={(e) => { setConfirma(e.target.value); setErro(""); }} /></label>
+          </>
+        )}
+        {!souEu && (
+          <label className="check">
+            <input type="checkbox" checked={exigirTroca} onChange={(e) => setExigirTroca(e.target.checked)} />
+            Pedir para a pessoa criar uma senha nova no próximo acesso
+          </label>
+        )}
+        <p className="ajuda">Atenção: o login pode ser compartilhado com os outros sistemas da empresa; a nova senha vale para todos.</p>
+        {erro && <div className="erro">{erro}</div>}
+        <div className="acoes">
+          <button type="button" className="btn" onClick={aoFechar}>Cancelar</button>
+          <button className="btn primario" disabled={salvando}>{salvando ? "Salvando..." : "Alterar senha"}</button>
+        </div>
+      </form>
     </Modal>
   );
 }
