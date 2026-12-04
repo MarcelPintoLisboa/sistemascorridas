@@ -43,9 +43,18 @@
     "nsis": {
       "shortcutName": "Estoque Corpore Sano",
       "uninstallDisplayName": "Estoque Corpore Sano"
-    }
+    },
+    "protocols": [
+      {
+        "name": "Estoque Corpore Sano",
+        "schemes": [
+          "estoque-corpore-sano"
+        ]
+      }
+    ]
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.0.0",
     "@capgo/capacitor-native-biometric": "^9.0.0",
     "@supabase/supabase-js": "^2.120.0",

@@ -72,6 +72,9 @@ jobs:
           # Permissões: câmera (fotos dos materiais) e biometria (entrar com digital / rosto)
           MANIFEST=android/app/src/main/AndroidManifest.xml
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.USE_BIOMETRIC" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>#' "$MANIFEST"
+          # Link do e-mail "Redefinir senha" (estoque-corpore-sano://...) abre o app
+          sed -i '0,/<\/activity>/s##    <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="estoque-corpore-sano" />\n            </intent-filter>\n        </activity>#' "$MANIFEST"
+          grep -q 'android:scheme="estoque-corpore-sano"' "$MANIFEST" || { echo "::error::intent-filter do link não foi inserido"; exit 1; }
           # Ícone e splash do app (arquivos em assets/)
           npx --yes @capacitor/assets generate --android --iconBackgroundColor "#17469e" --splashBackgroundColor "#17469e" --splashBackgroundColorDark "#0e2f6e"
           npx cap sync android
@@ -135,6 +138,14 @@ jobs:
           plutil -insert NSCameraUsageDescription -string "Usada para fotografar os materiais do estoque." "$PLIST"
           plutil -insert NSPhotoLibraryUsageDescription -string "Usada para anexar fotos dos materiais." "$PLIST"
           plutil -insert NSFaceIDUsageDescription -string "Usado para entrar no Estoque com Face ID, sem digitar a senha." "$PLIST"
+          # Link do e-mail "Redefinir senha" (estoque-corpore-sano://...) abre o app
+          /usr/libexec/PlistBuddy \
+            -c "Add :CFBundleURLTypes array" \
+            -c "Add :CFBundleURLTypes:0 dict" \
+            -c "Add :CFBundleURLTypes:0:CFBundleURLName string br.com.corridas.estoque" \
+            -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" \
+            -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string estoque-corpore-sano" \
+            "$PLIST"
           # Ícone e splash do app (arquivos em assets/)
           npx --yes @capacitor/assets generate --ios --iconBackgroundColor "#17469e" --splashBackgroundColor "#17469e" --splashBackgroundColorDark "#0e2f6e"
           npx cap sync ios

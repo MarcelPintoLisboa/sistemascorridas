@@ -1,6 +1,41 @@
 const { app, BrowserWindow, shell, Menu, dialog } = require("electron");
 const path = require("path");
 
+// Link do e-mail "Redefinir senha" (estoque-corpore-sano://recuperar#access_token=...) abre este app
+const ESQUEMA = "estoque-corpore-sano";
+let janela = null;
+let linkPendente = process.argv.find((a) => a.startsWith(ESQUEMA + ":")) || null;
+
+function entregarLink(url) {
+  if (!url) return;
+  if (!janela || janela.webContents.isLoading()) { linkPendente = url; return; }
+  const js = JSON.stringify(url);
+  janela.webContents.executeJavaScript(
+    `window.__estoqueLinkPendente = ${js}; window.dispatchEvent(new CustomEvent("estoque-link", { detail: ${js} }));`,
+  ).catch(() => {});
+  if (janela.isMinimized()) janela.restore();
+  janela.focus();
+}
+
+// uma janela só: se o app já está aberto, o link vai para ele
+const primeiraInstancia = app.requestSingleInstanceLock();
+if (!primeiraInstancia) {
+  app.quit();
+} else {
+  app.on("second-instance", (_e, argv) => {
+    const url = argv.find((a) => a.startsWith(ESQUEMA + ":"));
+    if (url) entregarLink(url);
+    else if (janela) { if (janela.isMinimized()) janela.restore(); janela.focus(); }
+  });
+}
+app.on("open-url", (e, url) => { e.preventDefault(); entregarLink(url); }); // macOS
+
+if (process.defaultApp && process.argv.length >= 2) {
+  app.setAsDefaultProtocolClient(ESQUEMA, process.execPath, [path.resolve(process.argv[1])]);
+} else {
+  app.setAsDefaultProtocolClient(ESQUEMA);
+}
+
 function criarJanela() {
   const win = new BrowserWindow({
     width: 1366,
@@ -9,6 +44,11 @@ function criarJanela() {
     minHeight: 600,
     title: "Estoque - Corpore Sano Esportes",
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  janela = win;
+  win.on("closed", () => { janela = null; });
+  win.webContents.on("did-finish-load", () => {
+    if (linkPendente) { const u = linkPendente; linkPendente = null; entregarLink(u); }
   });
 
   if (process.env.VITE_DEV_SERVER_URL) {
@@ -42,6 +82,7 @@ ${codigo} - ${descricao}`);
 
 Menu.setApplicationMenu(null);
 app.whenReady().then(() => {
+  if (!primeiraInstancia) return;
   criarJanela();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) criarJanela();

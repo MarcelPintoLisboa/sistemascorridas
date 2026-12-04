@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { SAIU_AGORA } from "../lib/biometria";
+import { escutarLinks, lerLink } from "../lib/linkAuth";
 import type { Permissao } from "../lib/permissoes";
 import type { Perfil, Usuario } from "../lib/types";
 
@@ -28,6 +29,9 @@ interface AuthCtx {
   recuperacao: string | null;
   iniciarRecuperacao: (email: string) => void;
   encerrarRecuperacao: () => void;
+  /** abriu o link do e-mail "Redefinir senha": mostra a tela de senha nova */
+  novaSenhaPorLink: boolean;
+  encerrarNovaSenhaPorLink: () => void;
 }
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -66,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [carregando, setCarregando] = useState(true);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [recuperacao, setRecuperacao] = useState<string | null>(null);
+  const [novaSenhaPorLink, setNovaSenhaPorLink] = useState(false);
 
   /** Liga o cadastro de estoque_usuarios ao login e carrega o perfil (controle de acesso) */
   const loadAccount = useCallback(async (s: Session | null) => {
@@ -123,6 +128,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, [loadAccount]);
 
+  // Link do e-mail "Redefinir senha" aberto no app (Android, iPhone, Windows ou navegador)
+  useEffect(() => escutarLinks(async (url) => {
+    const d = lerLink(url);
+    if (!d) return;
+    if (d.erro || !d.access_token || !d.refresh_token) {
+      setAuthNotice("O link de recuperação expirou ou já foi usado. Clique em “Esqueci minha senha” para receber outro.");
+      return;
+    }
+    if (d.type === "recovery") setNovaSenhaPorLink(true); // antes de abrir a sessão, para não entrar direto no sistema
+    const { error } = await supabase.auth.setSession({ access_token: d.access_token, refresh_token: d.refresh_token });
+    if (error) {
+      setNovaSenhaPorLink(false);
+      setAuthNotice("O link de recuperação expirou ou já foi usado. Clique em “Esqueci minha senha” para receber outro.");
+    }
+  }), []);
+
   // Se o administrador mudar o perfil/permissões, a tela se ajusta sem precisar sair
   const uid = session?.user.id;
   useEffect(() => {
@@ -170,6 +191,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     recuperacao,
     iniciarRecuperacao: (email) => { setAuthNotice(null); setRecuperacao(email.trim().toLowerCase()); },
     encerrarRecuperacao: () => setRecuperacao(null),
+    novaSenhaPorLink,
+    encerrarNovaSenhaPorLink: () => setNovaSenhaPorLink(false),
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

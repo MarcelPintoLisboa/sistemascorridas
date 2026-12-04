@@ -27,9 +27,10 @@ function Exige({ permissao, children }: { permissao: Permissao; children: ReactN
 }
 
 function Rotas() {
-  const { session, usuario, carregando, recuperacao } = useAuth();
+  const { session, usuario, carregando, recuperacao, novaSenhaPorLink } = useAuth();
   if (carregando) return <div className="carregando">Carregando...</div>;
   // "Esqueci minha senha": fica na tela do código até a senha nova ser salva
+  if (novaSenhaPorLink) return <RecuperarSenha porLink />;
   if (recuperacao !== null) return <RecuperarSenha />;
   // sem sessão, ou conta ainda carregando/recusada (o aviso aparece no login)
   if (!session || !usuario) return session ? <div className="carregando">Carregando...</div> : <Login />;
