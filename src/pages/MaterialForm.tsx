@@ -54,8 +54,12 @@ export function MaterialForm() {
     setF({ ...f, [campo]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value });
 
   function adicionarArquivos(lista: FileList | null) {
-    if (!lista) return;
-    setNovas((n) => [...n, ...Array.from(lista).map((arquivo) => ({ arquivo, preview: URL.createObjectURL(arquivo) }))]);
+    // Copia os arquivos AGORA: o FileList é "vivo" e é esvaziado quando o input é limpo
+    // (e.target.value = ""), antes de o React executar o updater do setNovas.
+    const arquivos = Array.from(lista ?? []);
+    if (!arquivos.length) return;
+    const itens = arquivos.map((arquivo) => ({ arquivo, preview: URL.createObjectURL(arquivo) }));
+    setNovas((n) => [...n, ...itens]);
   }
 
   function marcarPrincipal(fotoId: string) {
@@ -101,18 +105,23 @@ export function MaterialForm() {
       // Fotos removidas
       for (const r of removidas) {
         await supabase.storage.from(BUCKET_FOTOS).remove([r.caminho]);
-        await supabase.from("estoque_material_fotos").delete().eq("id", r.id);
+        const { error: del } = await supabase.from("estoque_material_fotos").delete().eq("id", r.id);
+        if (del) throw del;
       }
       // Principal (fotos existentes)
       for (const x of fotos) {
-        await supabase.from("estoque_material_fotos").update({ principal: x.principal }).eq("id", x.id);
+        const { error: upd } = await supabase.from("estoque_material_fotos").update({ principal: x.principal }).eq("id", x.id);
+        if (upd) throw upd;
       }
       // Fotos novas
       const temPrincipal = fotos.some((x) => x.principal);
       for (const [i, nova] of novas.entries()) {
         const blob = await comprimirImagem(nova.arquivo);
         const ext = blob.type === "image/jpeg" ? "jpg" : (nova.arquivo.name.split(".").pop() || "jpg");
-        const caminho = `${materialId}/${crypto.randomUUID()}.${ext}`;
+        const uid = typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`; // fora de contexto seguro (http)
+        const caminho = `${materialId}/${uid}.${ext}`;
         const { error: up } = await supabase.storage.from(BUCKET_FOTOS).upload(caminho, blob, { contentType: blob.type || "image/jpeg" });
         if (up) throw up;
         const { error: ins } = await supabase.from("estoque_material_fotos").insert({
