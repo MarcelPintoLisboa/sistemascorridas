@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Camera, ImagePlus, Star, Trash2 } from "lucide-react";
+import { Camera, ImagePlus, Star, Tags, Trash2 } from "lucide-react";
+import { CategoriasModal } from "../components/CategoriasModal";
 import { BUCKET_FOTOS, msgErro, supabase } from "../lib/supabase";
 import { comprimirImagem } from "../lib/imagem";
 import { useFotoUrls } from "../lib/fotos";
@@ -20,6 +21,9 @@ export function MaterialForm() {
   const [f, setF] = useState(VAZIO);
   const [qtdInicial, setQtdInicial] = useState("0");
   const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [verCategorias, setVerCategorias] = useState(false);
+  const carregarCategorias = () =>
+    supabase.from("estoque_categorias").select("*").order("nome").then(({ data }) => setCategorias(data ?? []));
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [novas, setNovas] = useState<NovaFoto[]>([]);
   const [removidas, setRemovidas] = useState<Foto[]>([]);
@@ -30,7 +34,7 @@ export function MaterialForm() {
   const urls = useFotoUrls(fotos.map((x) => x.caminho));
 
   useEffect(() => {
-    supabase.from("estoque_categorias").select("*").order("nome").then(({ data }) => setCategorias(data ?? []));
+    carregarCategorias();
     if (!id) return;
     supabase.from("estoque_materiais").select("*").eq("id", id).single().then(({ data }) => {
       const m = data as Material | null;
@@ -130,10 +134,13 @@ export function MaterialForm() {
           <label className="col-2">Nome *<input value={f.nome} onChange={set("nome")} required /></label>
           <label>Código / patrimônio<input value={f.codigo} onChange={set("codigo")} /></label>
           <label>Categoria
-            <select value={f.categoria_id} onChange={set("categoria_id")}>
-              <option value="">Sem categoria</option>
-              {categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-            </select>
+            <div className="linha-senha">
+              <select value={f.categoria_id} onChange={set("categoria_id")}>
+                <option value="">Sem categoria</option>
+                {categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              </select>
+              <button type="button" className="btn" title="Cadastrar / editar categorias" onClick={() => setVerCategorias(true)}><Tags size={16} /></button>
+            </div>
           </label>
           <label>Unidade<input value={f.unidade} onChange={set("unidade")} placeholder="un, m, kg, par..." /></label>
           <label>Estoque mínimo<input type="number" min={0} value={f.estoque_minimo} onChange={set("estoque_minimo")} /></label>
@@ -178,6 +185,13 @@ export function MaterialForm() {
           <button className="btn primario" disabled={salvando}>{salvando ? "Salvando..." : "Salvar"}</button>
         </div>
       </form>
+      {verCategorias && (
+        <CategoriasModal
+          aoFechar={() => setVerCategorias(false)}
+          aoMudar={carregarCategorias}
+          aoSelecionar={(c) => { setCategorias((l) => (l.some((x) => x.id === c.id) ? l : [...l, c].sort((a, b) => a.nome.localeCompare(b.nome)))); setF((x) => ({ ...x, categoria_id: c.id })); }}
+        />
+      )}
     </div>
   );
 }

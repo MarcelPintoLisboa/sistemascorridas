@@ -355,3 +355,9 @@ input.invalido:focus { box-shadow: 0 0 0 3px rgba(185, 28, 28, .15); }
 .interruptor input:checked + .trilho .bolinha { transform: translateX(22px); }
 .interruptor input:focus-visible + .trilho { outline: 3px solid rgba(23, 70, 158, .35); outline-offset: 2px; }
 .interruptor.desabilitado { cursor: not-allowed; opacity: .55; }
+/* cadastro de categorias */
+.lista-categorias { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: .35rem; max-height: 50vh; overflow: auto; }
+.lista-categorias li { display: flex; align-items: center; gap: .5rem; padding: .45rem .6rem; border: 1px solid #e3e8f2; border-radius: 10px; }
+.lista-categorias li .nome { flex: 1; font-weight: 600; }
+.lista-categorias li input { flex: 1; }
+.linha-senha select { flex: 1; }

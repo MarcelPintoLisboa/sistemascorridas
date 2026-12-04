@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Tags } from "lucide-react";
+import { CategoriasModal } from "../components/CategoriasModal";
 import { supabase } from "../lib/supabase";
 import { useRealtime } from "../lib/realtime";
 import { useFotoUrls } from "../lib/fotos";
@@ -16,16 +17,20 @@ export function Materiais() {
   const [busca, setBusca] = useState("");
   const [cat, setCat] = useState("");
   const [inativos, setInativos] = useState(false);
+  const [verCategorias, setVerCategorias] = useState(false);
 
   const carregar = useCallback(async () => {
     const { data } = await supabase.from("estoque_vw_materiais").select("*").order("nome");
     setLista((data as MaterialVw[]) ?? []);
   }, []);
 
+  const carregarCategorias = useCallback(() => {
+    supabase.from("estoque_categorias").select("*").order("nome").then(({ data }) => setCategorias(data ?? []));
+  }, []);
   useEffect(() => {
     carregar();
-    supabase.from("estoque_categorias").select("*").order("nome").then(({ data }) => setCategorias(data ?? []));
-  }, [carregar]);
+    carregarCategorias();
+  }, [carregar, carregarCategorias]);
   useRealtime(["estoque_materiais", "estoque_projeto_itens", "estoque_material_fotos"], carregar);
 
   const filtrada = useMemo(() => {
@@ -45,7 +50,10 @@ export function Materiais() {
       <div className="cabecalho">
         <h1>Materiais</h1>
         {pode("materiais:editar") && (
-          <Link to="/materiais/novo" className="btn primario"><Plus size={18} /> Novo material</Link>
+          <div className="acoes">
+            <button className="btn" onClick={() => setVerCategorias(true)}><Tags size={18} /> Categorias</button>
+            <Link to="/materiais/novo" className="btn primario"><Plus size={18} /> Novo material</Link>
+          </div>
         )}
       </div>
 
@@ -90,6 +98,7 @@ export function Materiais() {
       <p className="ajuda">
         <b>No estoque</b>: fisicamente no depósito · <b>Em uso</b>: está em projetos · <b>Reservado</b>: demandado por projetos ativos e ainda não enviado · <b>Livre</b>: no estoque menos reservado.
       </p>
+      {verCategorias && <CategoriasModal aoFechar={() => setVerCategorias(false)} aoMudar={() => { carregarCategorias(); carregar(); }} />}
     </div>
   );
 }
