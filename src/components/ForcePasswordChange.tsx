@@ -2,6 +2,7 @@ import { useState } from "react";
 import { KeyRound } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/AuthProvider";
+import { CampoSenha } from "./CampoSenha";
 
 /** 1º acesso com senha provisória: a pessoa cria a própria senha antes de usar o sistema */
 export function ForcePasswordChange() {
@@ -41,10 +42,10 @@ export function ForcePasswordChange() {
           </div>
         )}
         <label>Nova senha
-          <input type="password" autoComplete="new-password" placeholder="mínimo 6 caracteres" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <CampoSenha autoComplete="new-password" placeholder="mínimo 6 caracteres" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         <label>Confirmar nova senha
-          <input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          <CampoSenha autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </label>
         {erro && <div className="erro">{erro}</div>}
         <button className="btn primario grande" disabled={saving}>{saving ? "Salvando..." : "Salvar minha senha"}</button>

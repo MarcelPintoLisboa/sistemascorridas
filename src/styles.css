@@ -333,3 +333,7 @@ input.invalido:focus { box-shadow: 0 0 0 3px rgba(185, 28, 28, .15); }
 .linha-senha { display: flex; gap: .5rem; }
 .linha-senha input { flex: 1; }
 .senha-mono { font-family: ui-monospace, Consolas, monospace; letter-spacing: .06em; font-weight: 600; }
+.campo-senha { position: relative; display: flex; }
+.campo-senha input { width: 100%; padding-right: 2.6rem; }
+.campo-senha .olho { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--suave); padding: .35rem; border-radius: 8px; display: inline-flex; }
+.campo-senha .olho:hover { color: var(--cor); background: var(--cor-clara); }

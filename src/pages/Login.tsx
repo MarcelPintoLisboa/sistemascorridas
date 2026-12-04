@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { Logo } from "../components/Logo";
 import { LoginError, useAuth } from "../auth/AuthProvider";
+import { CampoSenha } from "../components/CampoSenha";
 
 // Login: validação por campo, descobre se o erro é no
 // e-mail ou na senha, e oferece "Esqueci minha senha" depois de 3 tentativas.
@@ -39,7 +40,10 @@ export function Login() {
     setSenhaErr(v.senha);
     setAviso(null);
     clearAuthNotice();
-    if (v.email || v.senha) return;
+    if (v.email || v.senha) {
+      setAviso({ tipo: "erro", texto: v.email && v.senha ? "Preencha o e-mail e a senha corretamente." : (v.email ?? v.senha)! });
+      return;
+    }
 
     setLoading(true);
     try {
@@ -53,13 +57,13 @@ export function Login() {
         if (error) {
           setAviso({ tipo: "erro", texto: "E-mail ou senha incorretos" });
         } else if (!existe) {
-          setEmailErr("Não encontramos uma conta com este e-mail. Confira se digitou certo ou peça seu acesso ao administrador.");
+          setEmailErr("E-mail não encontrado.");
+          setAviso({ tipo: "erro", texto: "Não encontramos uma conta com este e-mail. Confira se digitou certo ou peça seu acesso ao administrador." });
         } else {
           tentativasErradas.current += 1;
-          setSenhaErr("Senha incorreta. Confira e tente de novo.");
-          if (tentativasErradas.current >= 3) {
-            onForgot();
-          }
+          setSenhaErr("Senha incorreta.");
+          if (tentativasErradas.current >= 3) onForgot();
+          else setAviso({ tipo: "erro", texto: "Senha incorreta. Confira e tente de novo." });
         }
       } else {
         setAviso({ tipo: "erro", texto: err.message });
@@ -95,20 +99,19 @@ export function Login() {
             value={email}
             aria-invalid={!!emailErr}
             className={emailErr ? "invalido" : undefined}
-            onChange={(e) => { setEmail(e.target.value); setEmailErr(null); }}
+            onChange={(e) => { setEmail(e.target.value); setEmailErr(null); setAviso(null); }}
           />
           {emailErr && <span className="erro-campo">{emailErr}</span>}
         </label>
         <label>
           Senha
-          <input
-            type="password"
+          <CampoSenha
             autoComplete="current-password"
             placeholder="••••••"
             value={password}
             aria-invalid={!!senhaErr}
             className={senhaErr ? "invalido" : undefined}
-            onChange={(e) => { setPassword(e.target.value); setSenhaErr(null); }}
+            onChange={(e) => { setPassword(e.target.value); setSenhaErr(null); setAviso(null); }}
           />
           {senhaErr && <span className="erro-campo">{senhaErr}</span>}
         </label>
