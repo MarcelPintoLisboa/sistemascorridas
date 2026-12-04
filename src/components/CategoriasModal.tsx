@@ -14,6 +14,19 @@ export function CategoriasModal({ aoFechar, aoMudar, aoSelecionar }: {
   aoMudar: () => void;
   aoSelecionar?: (c: Categoria) => void;
 }) {
+  return (
+    <Modal titulo="Categorias de materiais" aoFechar={aoFechar}>
+      <CategoriasLista aoMudar={aoMudar} aoSelecionar={aoSelecionar && ((c) => { aoSelecionar(c); aoFechar(); })} />
+      <div className="acoes"><button type="button" className="btn" onClick={aoFechar}>Fechar</button></div>
+    </Modal>
+  );
+}
+
+/** Lista e formulário de categorias (usado no modal e na tela Cadastros > Categorias). */
+export function CategoriasLista({ aoMudar, aoSelecionar }: {
+  aoMudar?: () => void;
+  aoSelecionar?: (c: Categoria) => void;
+}) {
   const [lista, setLista] = useState<(Categoria & { qtd: number })[]>([]);
   const [nova, setNova] = useState("");
   const [editando, setEditando] = useState<{ id: string; nome: string } | null>(null);
@@ -47,11 +60,8 @@ export function CategoriasModal({ aoFechar, aoMudar, aoSelecionar }: {
     if (error) return setErro(traduzir(error));
     setNova("");
     await carregar();
-    aoMudar();
-    if (aoSelecionar && data) {
-      aoSelecionar(data as Categoria);
-      aoFechar();
-    }
+    aoMudar?.();
+    if (aoSelecionar && data) aoSelecionar(data as Categoria);
   }
 
   async function renomear() {
@@ -63,7 +73,7 @@ export function CategoriasModal({ aoFechar, aoMudar, aoSelecionar }: {
     if (error) return setErro(traduzir(error));
     setEditando(null);
     await carregar();
-    aoMudar();
+    aoMudar?.();
   }
 
   async function excluir(c: Categoria & { qtd: number }) {
@@ -75,11 +85,11 @@ export function CategoriasModal({ aoFechar, aoMudar, aoSelecionar }: {
     const { error } = await supabase.from("estoque_categorias").delete().eq("id", c.id);
     if (error) return setErro(traduzir(error));
     await carregar();
-    aoMudar();
+    aoMudar?.();
   }
 
   return (
-    <Modal titulo="Categorias de materiais" aoFechar={aoFechar}>
+    <>
       <form className="linha-senha" onSubmit={incluir} style={{ marginBottom: "1rem" }}>
         <input placeholder="Nova categoria (ex.: Tendas, Gradis, Cronometragem)" value={nova}
           onChange={(e) => { setNova(e.target.value); setErro(""); }} autoFocus />
@@ -109,7 +119,6 @@ export function CategoriasModal({ aoFechar, aoMudar, aoSelecionar }: {
         ))}
         {lista.length === 0 && <li className="vazio">Nenhuma categoria cadastrada.</li>}
       </ul>
-      <div className="acoes"><button type="button" className="btn" onClick={aoFechar}>Fechar</button></div>
-    </Modal>
+    </>
   );
 }

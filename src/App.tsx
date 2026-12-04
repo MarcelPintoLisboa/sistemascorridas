@@ -21,6 +21,7 @@ import { Enderecos } from "./pages/Enderecos";
 import { ControleAcesso } from "./pages/ControleAcesso";
 import { Assistente } from "./pages/Assistente";
 import { Relatorios } from "./pages/Relatorios";
+import { Categorias } from "./pages/Categorias";
 
 function Exige({ permissao, children }: { permissao: Permissao; children: ReactNode }) {
   const { pode } = useAuth();
@@ -50,6 +51,8 @@ function Rotas() {
         <Route path="projetos/:id" element={<ProjetoDetalhe />} />
         <Route path="movimentacoes" element={<Movimentacoes />} />
         <Route path="relatorios" element={<Exige permissao="relatorios:ver"><Relatorios /></Exige>} />
+        <Route path="indicadores" element={<Exige permissao="relatorios:ver"><Relatorios modo="indicadores" /></Exige>} />
+        <Route path="categorias" element={<Categorias />} />
         <Route path="assistente" element={<Exige permissao="assistente:usar"><Assistente /></Exige>} />
         <Route path="acesso" element={<Exige permissao="acesso:gerenciar"><ControleAcesso /></Exige>} />
         <Route path="logs" element={<Exige permissao="logs:ver"><Logs /></Exige>} />

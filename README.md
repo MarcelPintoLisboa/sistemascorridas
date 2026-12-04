@@ -15,7 +15,7 @@ Backend: **Supabase** (o mesmo banco dos outros sistemas). Todas as tabelas, vie
   - `estoque_usuarios`: cadastro de quem tem acesso (nome, e-mail, telefone, cidade, `trocar_senha` etc.), ligado ao login do Supabase Auth pelo `user_id`.
   - `estoque_perfis`: os perfis e as permissões de cada um, editáveis na tela **Controle de acesso** (matriz de permissões e aba "Quem acessa o quê").
   - Perfis iniciais: Administrador (tudo), Gestor, Operador e Consulta.
-  - **Relatórios e indicadores**: só o perfil Administrador, por padrão.
+  - **Menu**: *Cadastros* (materiais, categorias, endereços) e *Administração* (indicadores, relatórios, controle de acesso e logs; por padrão só o perfil Administrador vê).
 - **Cadastro de endereços** (depósitos e locais de evento, com busca pelo CEP): o projeto escolhe o local do evento e o material escolhe o depósito; as telas mostram o endereço completo e o link do mapa.
 - **Cadastro de materiais com fotos** (câmera do celular ou galeria; compressão automática; bucket privado).
 - **Projetos (corridas)** com demanda de materiais. Ao adicionar um material, o sistema mostra quanto fica **livre** no estoque.

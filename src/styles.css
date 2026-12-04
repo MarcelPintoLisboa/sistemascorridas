@@ -60,6 +60,17 @@ small { color: var(--suave); }
 .lateral nav a.active::before {
   content: ""; position: absolute; left: -.7rem; top: 8px; bottom: 8px; width: 4px; border-radius: 0 4px 4px 0; background: var(--acento);
 }
+.menu-grupo { display: flex; flex-direction: column; gap: 3px; }
+.menu-grupo-titulo {
+  all: unset; box-sizing: border-box; cursor: pointer; color: var(--suave); padding: .65rem .8rem; border-radius: 10px;
+  display: flex; gap: .7rem; align-items: center; font-weight: 550; transition: background .15s, color .15s;
+}
+.menu-grupo-titulo:hover { background: var(--fundo); color: var(--cor); }
+.menu-grupo-titulo:focus-visible { outline: 2px solid var(--cor); }
+.menu-grupo-titulo.contem-ativo { color: var(--cor); }
+.menu-grupo-titulo .seta { margin-left: auto; transition: transform .15s; }
+.menu-grupo-titulo .seta.girada { transform: rotate(180deg); }
+.lateral nav a.sub { padding-left: 2.1rem; font-size: .93rem; }
 .usuario { margin: .7rem; padding: .75rem .85rem; border-radius: 12px; background: var(--fundo); display: flex; justify-content: space-between; align-items: center; }
 .usuario div { display: flex; flex-direction: column; min-width: 0; }
 .usuario strong { font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

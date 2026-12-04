@@ -20,7 +20,8 @@ const fmtMoedaCurta = (n: number) =>
     : n >= 10_000 ? `R$ ${(n / 1_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`
       : fmtMoeda(n);
 
-export function Relatorios() {
+/** modo "indicadores": números e gráficos; modo "relatorios": tabelas com exportação CSV. */
+export function Relatorios({ modo = "relatorios" }: { modo?: "relatorios" | "indicadores" }) {
   const [de, setDe] = useState(mesesAtras(5));
   const [ate, setAte] = useState(hojeISO());
   const [materiais, setMateriais] = useState<MaterialVw[]>([]);
@@ -130,7 +131,7 @@ export function Relatorios() {
     <div className="relatorios">
       <div className="cabecalho">
         <div>
-          <h1>Relatórios e indicadores</h1>
+          <h1>{modo === "indicadores" ? "Indicadores" : "Relatórios"}</h1>
           <p className="ajuda">Valores calculados pelo preço unitário cadastrado em cada material.</p>
         </div>
         <div className="acoes nao-imprimir">
@@ -147,14 +148,15 @@ export function Relatorios() {
               onClick={() => { setDe(mesesAtras(n as number)); setAte(hojeISO()); }}>{r}</button>
           ))}
         </div>
-        <div className="segmentado">
+        {modo === "indicadores" && <div className="segmentado">
           <button className={medida === "valor" ? "ativo" : ""} onClick={() => setMedida("valor")}>R$</button>
           <button className={medida === "quantidade" ? "ativo" : ""} onClick={() => setMedida("quantidade")}>Quantidade</button>
-        </div>
+        </div>}
       </div>
 
       <p className="so-imprimir">Período: {fmtData(de)} a {fmtData(ate)}</p>
 
+      {modo === "indicadores" && (<>
       {/* Indicadores */}
       <div className="cards">
         <div className="card-num destaque"><span>Patrimônio em equipamentos</span><strong>{fmtMoedaCurta(ind.patrimonio)}</strong><small>{fmtNum(ind.unidades)} unidades</small></div>
@@ -205,6 +207,9 @@ export function Relatorios() {
           ) : <ColunasMensais dados={porMes} formatar={fmtMedida} />}
         </section>
       </div>
+      </>)}
+
+      {modo === "relatorios" && (<>
 
       <section className="cartao">
         <div className="cabecalho">
@@ -339,6 +344,7 @@ export function Relatorios() {
           </table>
         </div>
       </section>
+      </>)}
     </div>
   );
 }
