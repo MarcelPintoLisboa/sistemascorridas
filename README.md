@@ -61,20 +61,17 @@ supabase functions deploy estoque-assistente --project-ref gchvpknsxvxozbfmsplf
 
 O agente (modelo, instruções e ferramentas) está em `claude/agents/assistente-estoque.md` e o ambiente em `claude/environments/estoque-assistente.yaml`. O loop do agente roda na Anthropic. As ferramentas (consultas ao estoque) rodam na Edge Function `estoque-assistente` com o token do usuário logado.
 
-```sh
-cd claude
-ant auth login                      # ou defina ANTHROPIC_API_KEY
-ant apply --dry-run agents/assistente-estoque.md environments/estoque-assistente.yaml
-ant apply agents/assistente-estoque.md environments/estoque-assistente.yaml
-# os IDs criados ficam em claude/claude-lock.json (commite esse arquivo)
+1. **Chave da Anthropic**: crie em https://platform.claude.com/settings/keys (a conta precisa de créditos).
+2. **Criar o agente** (Windows, PowerShell, na pasta do projeto):
+   ```powershell
+   $env:ANTHROPIC_API_KEY="sk-ant-..."; npm run claude:agente
+   ```
+   Mostra os IDs do agente e do ambiente (gravados em `claude/ids-agente.json`).
+   Alternativa com o CLI `ant`: `ant apply agents/assistente-estoque.md environments/estoque-assistente.yaml` na pasta `claude`.
+3. **Publicar a função**: `npx supabase login` (uma vez) e depois `npm run assistente:publicar`.
+4. **Secrets** no painel do Supabase (*Edge Functions > Secrets*): `ANTHROPIC_API_KEY`, `ESTOQUE_ASSISTENTE_AGENT_ID` e `ESTOQUE_ASSISTENTE_ENVIRONMENT_ID`.
 
-supabase secrets set --project-ref gchvpknsxvxozbfmsplf \
-  ANTHROPIC_API_KEY=sk-ant-... \
-  ESTOQUE_ASSISTENTE_AGENT_ID=agent_... \
-  ESTOQUE_ASSISTENTE_ENVIRONMENT_ID=env_...
-```
-
-Para mudar o comportamento do assistente, edite o `.md` e rode `ant apply` de novo (gera nova versão do agente).
+Para mudar o comportamento do assistente, edite o `.md` e rode `npm run claude:agente` de novo (gera nova versão do agente).
 
 Observações:
 - Managed Agents está em **beta**.
