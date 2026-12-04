@@ -16,8 +16,17 @@ const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const arq = (p) => path.join(raiz, p);
 const ARQ_IDS = arq("claude/ids-agente.json");
 
+// a chave também pode ficar no arquivo .env.local (ignorado pelo git; o Vite só expõe variáveis VITE_):
+//   ANTHROPIC_API_KEY=sk-ant-...
+const ARQ_LOCAL = arq(".env.local");
+if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN && fs.existsSync(ARQ_LOCAL)) {
+  const linha = fs.readFileSync(ARQ_LOCAL, "utf8").split(/\r?\n/).find((l) => /^\s*ANTHROPIC_API_KEY\s*=/.test(l));
+  const valor = linha?.split("=").slice(1).join("=").trim().replace(/^["']|["']$/g, "");
+  if (valor && !/COLE-A-CHAVE/i.test(valor)) process.env.ANTHROPIC_API_KEY = valor;
+}
+
 if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
-  console.error('Defina a chave antes:  $env:ANTHROPIC_API_KEY="sk-ant-..."   (crie em https://platform.claude.com/settings/keys)');
+  console.error('Coloque a chave no arquivo .env.local (linha  ANTHROPIC_API_KEY=sk-ant-...)  ou defina  $env:ANTHROPIC_API_KEY="sk-ant-..."   (crie em https://platform.claude.com/settings/keys)');
   process.exit(1);
 }
 
@@ -61,7 +70,11 @@ try {
   console.log(`  ANTHROPIC_API_KEY                  = (a mesma chave sk-ant-... usada aqui)`);
 } catch (e) {
   if (/credit balance/i.test(String(e?.message))) console.error("A conta da Anthropic está sem créditos. Compre créditos em https://platform.claude.com/settings/billing e rode de novo.");
-  else if (e instanceof Anthropic.AuthenticationError) console.error("Chave da Anthropic inválida. Confira a ANTHROPIC_API_KEY.");
+  else if (e instanceof Anthropic.AuthenticationError) {
+    const k = process.env.ANTHROPIC_API_KEY ?? process.env.ANTHROPIC_AUTH_TOKEN ?? "";
+    console.error(`Chave da Anthropic inválida (${e.status}): ${e.message}`);
+    console.error(`Chave usada começa com "${k.slice(0, 12)}" e tem ${k.length} caracteres (chave de API do Console começa com "sk-ant-api03-").`);
+  }
   else if (e instanceof Anthropic.PermissionDeniedError) console.error(`Sem permissão: ${e.message}`);
   else if (e instanceof Anthropic.APIError) console.error(`Erro da Anthropic (${e.status}): ${e.message}`);
   else console.error(e);
