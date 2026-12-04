@@ -561,6 +561,49 @@ end $$;
 
 notify pgrst, 'reload schema';
 
+-- ---------------------------------------------------------------- login do administrador geral
+-- Se o e-mail do administrador geral ainda não tem login neste projeto, cria com uma
+-- senha provisória (ele troca no 1º acesso). O resultado desta última consulta mostra
+-- a senha na tela do SQL Editor. Se o login já existia, a senha continua a mesma.
+with s as (
+  select gen_random_uuid() as uid,
+         public.estoque_admin_geral_email() as email,
+         substr(translate(encode(extensions.gen_random_bytes(12), 'base64'), '+/=0O1lI', 'abcdefgh'), 1, 10) as senha
+   where not exists (select 1 from auth.users where lower(email) = public.estoque_admin_geral_email())
+),
+u as (
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+    confirmation_token, recovery_token, email_change_token_new, email_change
+  )
+  select '00000000-0000-0000-0000-000000000000', s.uid, 'authenticated', 'authenticated', s.email,
+         extensions.crypt(s.senha, extensions.gen_salt('bf')), now(),
+         '{"provider":"email","providers":["email"]}'::jsonb,
+         jsonb_build_object('full_name', 'Administrador', 'app', 'Estoque'),
+         now(), now(), '', '', '', ''
+    from s
+  returning id
+),
+i as (
+  insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  select gen_random_uuid(), s.uid, s.uid::text,
+         jsonb_build_object('sub', s.uid::text, 'email', s.email, 'email_verified', true),
+         'email', now(), now(), now()
+    from s
+  returning id
+),
+e as (
+  insert into public.estoque_usuarios (user_id, email, full_name, perfil_id, trocar_senha)
+  select s.uid, s.email, 'Administrador', (select id from public.estoque_perfis where nome = 'Administrador'), true
+    from s
+  on conflict (email) do update set user_id = excluded.user_id, trocar_senha = true
+  returning id
+)
+select public.estoque_admin_geral_email() as admin_geral,
+       coalesce((select senha from s), '(já tinha login: entre com a senha de sempre)') as senha_provisoria,
+       (select count(*) from u) + (select count(*) from i) + (select count(*) from e) as registros_criados;
+
 -- =====================================================================
 -- Para usar outro administrador geral, troque o e-mail em
 -- estoque_admin_geral_email() e rode esta migration de novo.

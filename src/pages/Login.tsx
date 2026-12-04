@@ -77,7 +77,7 @@ export function Login() {
     }
     setAviso(null);
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase());
-    setAviso(error ? { tipo: "erro", texto: error.message } : { tipo: "ok", texto: "Enviamos um link de recuperação para seu e-mail." });
+    setAviso(error ? { tipo: "erro", texto: error.message } : { tipo: "ok", texto: "Enviamos um link de recuperação para seu e-mail. Se não conseguir usar o link, peça ao administrador uma senha provisória." });
   }
 
   return (
