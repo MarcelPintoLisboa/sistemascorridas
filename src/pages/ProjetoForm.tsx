@@ -4,6 +4,16 @@ import { SeletorEndereco } from "../components/SeletorEndereco";
 import { msgErro, supabase } from "../lib/supabase";
 import type { Projeto, Usuario } from "../lib/types";
 
+/** "15.000,50" / "15000.50" / "R$ 15000" -> 15000.5; vazio -> null; inválido -> NaN */
+function paraNumero(texto: string): number | null {
+  let t = texto.replace(/[R$\s]/g, "");
+  if (!t) return null;
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, ""); // "15.000" = quinze mil
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 ? n : NaN;
+}
+
 export function ProjetoFormModal({ projeto, aoFechar, aoSalvar }: {
   projeto?: Projeto;
   aoFechar: () => void;
@@ -19,6 +29,7 @@ export function ProjetoFormModal({ projeto, aoFechar, aoSalvar }: {
     data_retorno_prevista: projeto?.data_retorno_prevista ?? "",
     responsavel_id: projeto?.responsavel_id ?? "",
     descricao: projeto?.descricao ?? "",
+    valor_contratado: projeto?.valor_contratado != null ? String(projeto.valor_contratado).replace(".", ",") : "",
   });
   const [perfis, setPerfis] = useState<Usuario[]>([]);
   const [erro, setErro] = useState("");
@@ -33,9 +44,12 @@ export function ProjetoFormModal({ projeto, aoFechar, aoSalvar }: {
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
+    const valor = paraNumero(f.valor_contratado);
+    if (Number.isNaN(valor)) return setErro("Valor do projeto inválido. Use, por exemplo, 15000,00");
     setSalvando(true);
     setErro("");
     const dados = {
+      valor_contratado: valor,
       nome: f.nome.trim(),
       codigo: f.codigo.trim() || null,
       endereco_id: f.endereco_id || null,
@@ -61,6 +75,9 @@ export function ProjetoFormModal({ projeto, aoFechar, aoSalvar }: {
         <div className="grade-form">
           <label className="col-2">Nome da corrida / projeto *<input value={f.nome} onChange={set("nome")} required autoFocus /></label>
           <label>Código<input value={f.codigo} onChange={set("codigo")} /></label>
+          <label>Valor do projeto (R$)
+            <input inputMode="decimal" value={f.valor_contratado} onChange={set("valor_contratado")} placeholder="Quanto vai receber, ex.: 15.000,00" />
+          </label>
           <label className="col-2">Local do evento
             <SeletorEndereco value={f.endereco_id} tipo="evento" vazio="Escolha o local do evento"
               onChange={(id, e) => setF((x) => ({ ...x, endereco_id: id, local: e?.nome ?? "" }))} />

@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useRealtime } from "../lib/realtime";
 import { useAuth } from "../auth/AuthProvider";
-import { fmtData } from "../lib/format";
+import { fmtData, fmtMoeda } from "../lib/format";
 import { StatusBadge } from "../components/Badges";
 import { ProjetoFormModal } from "./ProjetoForm";
 import type { ProjetoVw, StatusProjeto } from "../lib/types";
@@ -15,6 +15,7 @@ export function Projetos() {
   const [lista, setLista] = useState<ProjetoVw[]>([]);
   const [filtro, setFiltro] = useState<"ativos" | StatusProjeto | "todos">("ativos");
   const [novo, setNovo] = useState(false);
+  const verValores = pode("relatorios:ver") || pode("projetos:editar");
 
   const carregar = useCallback(async () => {
     let q = supabase.from("estoque_vw_projetos").select("*").order("data_evento", { ascending: false, nullsFirst: true });
@@ -45,7 +46,7 @@ export function Projetos() {
       </div>
       <div className="tabela-wrap cartao">
         <table>
-          <thead><tr><th>Projeto</th><th>Data do evento</th><th>Local</th><th>Responsável</th><th>Status</th><th className="num">Itens</th><th className="num">A enviar</th><th className="num">A retornar</th></tr></thead>
+          <thead><tr><th>Projeto</th><th>Data do evento</th><th>Local</th><th>Responsável</th><th>Status</th>{verValores && <th className="num">Valor</th>}<th className="num">Itens</th><th className="num">A enviar</th><th className="num">A retornar</th></tr></thead>
           <tbody>
             {lista.map((p) => (
               <tr key={p.id} className="clicavel" onClick={() => nav(`/projetos/${p.id}`)}>
@@ -54,12 +55,13 @@ export function Projetos() {
                 <td>{p.endereco_nome ?? p.local ?? "-"}{p.endereco_cidade && <small className="bloco">{p.endereco_cidade}{p.endereco_uf ? ` - ${p.endereco_uf}` : ""}</small>}</td>
                 <td>{p.responsavel_nome ?? "-"}</td>
                 <td><StatusBadge status={p.status} /></td>
+                {verValores && <td className="num">{fmtMoeda(p.valor_contratado == null ? null : Number(p.valor_contratado))}</td>}
                 <td className="num">{p.total_itens}</td>
                 <td className="num">{p.total_a_enviar}</td>
                 <td className={`num ${p.total_pendente_retorno > 0 ? "txt-alerta" : ""}`}>{p.total_pendente_retorno}</td>
               </tr>
             ))}
-            {lista.length === 0 && <tr><td colSpan={8} className="vazio">Nenhum projeto.</td></tr>}
+            {lista.length === 0 && <tr><td colSpan={verValores ? 9 : 8} className="vazio">Nenhum projeto.</td></tr>}
           </tbody>
         </table>
       </div>

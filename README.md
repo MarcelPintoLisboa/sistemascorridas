@@ -37,6 +37,7 @@ No **SQL Editor** do projeto `gchvpknsxvxozbfmsplf`, rode em ordem:
 5. `supabase/migrations/20261204000400_estoque_usuarios.sql`
 6. `supabase/migrations/20261204000500_estoque_definir_senha.sql`
 7. `supabase/migrations/20261204000600_estoque_enderecos.sql`
+8. `supabase/migrations/20261204000700_estoque_valor_projeto.sql`
 
 Os scripts só criam objetos `estoque_*`, o bucket `estoque-materiais` e políticas próprias. Não alteram tabelas dos outros sistemas.
 

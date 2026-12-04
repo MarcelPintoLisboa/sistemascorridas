@@ -48,7 +48,7 @@ export function Relatorios({ modo = "relatorios" }: { modo?: "relatorios" | "ind
   }, [de, ate]);
 
   useEffect(() => { carregar(); }, [carregar]);
-  useRealtime(["estoque_movimentacoes", "estoque_materiais"], carregar);
+  useRealtime(["estoque_movimentacoes", "estoque_materiais", "estoque_projetos"], carregar);
 
   // ----- Indicadores -----
   const ind = useMemo(() => {
@@ -123,6 +123,36 @@ export function Relatorios({ modo = "relatorios" }: { modo?: "relatorios" | "ind
     });
     return [...mapa.entries()].map(([id, v]) => ({ id, ...v, nProjetos: v.projetos.size })).sort((a, b) => b.qtd - a.qtd).slice(0, 15);
   }, [movs]);
+
+  // ----- Financeiro dos projetos (pela data do evento, sem cancelados) -----
+  const fin = useMemo(() => {
+    const lista = projetos.filter((p) => p.status !== "cancelado" && p.data_evento && p.data_evento >= de && p.data_evento <= ate);
+    const comValor = lista.filter((p) => p.valor_contratado != null);
+    const receita = comValor.reduce((s, p) => s + Number(p.valor_contratado), 0);
+    const perdasProj = lista.reduce((s, p) => s + Number(p.valor_perdido), 0);
+    const resultado = lista.reduce((s, p) => s + Number(p.resultado), 0);
+    const meses = new Map<string, { rotulo: string; receita: number; resultado: number; n: number }>();
+    lista.forEach((p) => {
+      const k = p.data_evento!.slice(0, 7);
+      const a = meses.get(k) ?? { rotulo: new Date(k + "-01T00:00:00").toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }), receita: 0, resultado: 0, n: 0 };
+      a.receita += Number(p.valor_contratado ?? 0);
+      a.resultado += Number(p.resultado);
+      a.n += 1;
+      meses.set(k, a);
+    });
+    return {
+      lista,
+      receita,
+      perdas: perdasProj,
+      resultado,
+      margem: receita ? Math.round((resultado / receita) * 100) : null,
+      ticket: comValor.length ? receita / comValor.length : 0,
+      semValor: lista.length - comValor.length,
+      finalizados: lista.filter((p) => p.status === "finalizado").length,
+      porMes: [...meses.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v),
+      ranking: [...comValor].sort((a, b) => Number(b.valor_contratado) - Number(a.valor_contratado)).slice(0, 10),
+    };
+  }, [projetos, de, ate]);
 
   const perdas = useMemo(() => movs.filter((m) => m.tipo === "perda" || m.tipo === "baixa"), [movs]);
   const fmtMedida = medida === "valor" ? fmtMoedaCurta : fmtNum;
@@ -207,34 +237,83 @@ export function Relatorios({ modo = "relatorios" }: { modo?: "relatorios" | "ind
           ) : <ColunasMensais dados={porMes} formatar={fmtMedida} />}
         </section>
       </div>
+
+      {/* Financeiro dos projetos */}
+      <h2>Projetos: receita e resultado</h2>
+      <div className="cards">
+        <div className="card-num destaque"><span>Receita dos projetos</span><strong>{fmtMoedaCurta(fin.receita)}</strong><small>{fin.lista.length} projeto(s) no período</small></div>
+        <div className={`card-num ${fin.resultado < 0 ? "alerta" : ""}`}><span>Resultado</span><strong>{fmtMoedaCurta(fin.resultado)}</strong><small>receita − perdas</small></div>
+        <div className="card-num"><span>Margem</span><strong>{fin.margem == null ? "-" : `${fin.margem}%`}</strong><small>resultado ÷ receita</small></div>
+        <div className="card-num"><span>Valor médio por projeto</span><strong>{fmtMoedaCurta(fin.ticket)}</strong><small>projetos com valor informado</small></div>
+        <div className="card-num alerta"><span>Perdas nos projetos</span><strong>{fmtMoedaCurta(fin.perdas)}</strong><small>material perdido</small></div>
+        <div className="card-num"><span>Finalizados</span><strong>{fin.finalizados}</strong><small>de {fin.lista.length}</small></div>
+      </div>
+      {fin.semValor > 0 && (
+        <div className="aviso nao-imprimir">
+          {fin.semValor} projeto(s) do período sem valor informado não entram na receita.{" "}
+          <Link to="/projetos">Ver projetos</Link>
+        </div>
+      )}
+      <div className="grade-2">
+        <section className="cartao">
+          <h2>Receita por mês do evento</h2>
+          {fin.porMes.length === 0 ? <p className="vazio">Nenhum projeto no período.</p> : (
+            <BarrasHorizontais formatar={fmtMoedaCurta}
+              dados={fin.porMes.map((m) => ({ rotulo: m.rotulo, valor: m.receita, detalhe: `${m.n} projeto(s) · resultado ${fmtMoeda(m.resultado)}` }))} />
+          )}
+        </section>
+        <section className="cartao">
+          <h2>Projetos de maior valor</h2>
+          {fin.ranking.length === 0 ? <p className="vazio">Nenhum projeto com valor no período.</p> : (
+            <BarrasHorizontais formatar={fmtMoedaCurta}
+              dados={fin.ranking.map((p) => ({ rotulo: p.nome, valor: Number(p.valor_contratado), detalhe: `resultado ${fmtMoeda(Number(p.resultado))} · perdas ${fmtMoeda(Number(p.valor_perdido))}` }))} />
+          )}
+        </section>
+      </div>
       </>)}
 
       {modo === "relatorios" && (<>
 
       <section className="cartao">
         <div className="cabecalho">
-          <h2>Projetos: valores enviados, pendentes e perdidos</h2>
+          <h2>Projetos: receita, resultado e materiais</h2>
           <button className="btn nao-imprimir" onClick={() => baixarCsv("relatorio-projetos", [
-            ["Projeto", "Data", "Status", "Valor enviado", "Pendente de retorno (R$)", "Pendente (un)", "Perdido (R$)"],
-            ...projetos.map((p) => [p.nome, fmtData(p.data_evento), NOME_STATUS[p.status], p.valor_enviado, p.valor_pendente_retorno, p.total_pendente_retorno, p.valor_perdido]),
+            ["Projeto", "Data", "Status", "Valor do projeto (R$)", "Perdido (R$)", "Resultado (R$)", "Margem (%)", "Material enviado (R$)", "Pendente de retorno (R$)", "Pendente (un)"],
+            ...projetos.map((p) => [p.nome, fmtData(p.data_evento), NOME_STATUS[p.status], p.valor_contratado, p.valor_perdido, p.resultado,
+              p.valor_contratado ? Math.round((Number(p.resultado) / Number(p.valor_contratado)) * 100) : null,
+              p.valor_enviado, p.valor_pendente_retorno, p.total_pendente_retorno]),
           ])}><Download size={16} /> CSV</button>
         </div>
         <div className="tabela-wrap">
           <table>
-            <thead><tr><th>Projeto</th><th>Data</th><th>Status</th><th className="num">Valor enviado</th><th className="num">Pendente de retorno</th><th className="num">Perdido</th></tr></thead>
+            <thead><tr><th>Projeto</th><th>Data</th><th>Status</th><th className="num">Valor do projeto</th><th className="num">Perdido</th><th className="num">Resultado</th><th className="num">Material enviado</th><th className="num">Pendente de retorno</th></tr></thead>
             <tbody>
               {projetos.map((p) => (
                 <tr key={p.id}>
                   <td><Link to={`/projetos/${p.id}`}>{p.nome}</Link></td>
                   <td>{fmtData(p.data_evento)}</td>
                   <td><StatusBadge status={p.status} /></td>
+                  <td className="num">{fmtMoeda(p.valor_contratado == null ? null : Number(p.valor_contratado))}</td>
+                  <td className="num">{fmtMoeda(Number(p.valor_perdido))}</td>
+                  <td className={`num ${Number(p.resultado) < 0 ? "txt-alerta" : ""}`}><strong>{fmtMoeda(Number(p.resultado))}</strong></td>
                   <td className="num">{fmtMoeda(Number(p.valor_enviado))}</td>
                   <td className={`num ${p.total_pendente_retorno > 0 ? "txt-alerta" : ""}`}>{fmtMoeda(Number(p.valor_pendente_retorno))} <small>({p.total_pendente_retorno} un)</small></td>
-                  <td className="num">{fmtMoeda(Number(p.valor_perdido))}</td>
                 </tr>
               ))}
-              {projetos.length === 0 && <tr><td colSpan={6} className="vazio">Nenhum projeto no período.</td></tr>}
+              {projetos.length === 0 && <tr><td colSpan={8} className="vazio">Nenhum projeto no período.</td></tr>}
             </tbody>
+            {projetos.length > 0 && (
+              <tfoot>
+                <tr>
+                  <th colSpan={3}>Total ({projetos.filter((p) => p.status !== "cancelado").length} projetos, sem cancelados)</th>
+                  <th className="num">{fmtMoeda(projetos.filter((p) => p.status !== "cancelado").reduce((s, p) => s + Number(p.valor_contratado ?? 0), 0))}</th>
+                  <th className="num">{fmtMoeda(projetos.filter((p) => p.status !== "cancelado").reduce((s, p) => s + Number(p.valor_perdido), 0))}</th>
+                  <th className="num">{fmtMoeda(projetos.filter((p) => p.status !== "cancelado").reduce((s, p) => s + Number(p.resultado), 0))}</th>
+                  <th className="num">{fmtMoeda(projetos.filter((p) => p.status !== "cancelado").reduce((s, p) => s + Number(p.valor_enviado), 0))}</th>
+                  <th className="num">{fmtMoeda(projetos.filter((p) => p.status !== "cancelado").reduce((s, p) => s + Number(p.valor_pendente_retorno), 0))}</th>
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       </section>

@@ -105,6 +105,7 @@ export interface Projeto {
   data_retorno_prevista: string | null;
   responsavel_id: string | null;
   status: StatusProjeto;
+  valor_contratado: number | null;
   created_at: string;
 }
 
@@ -125,6 +126,8 @@ export interface ProjetoVw extends Projeto {
   valor_enviado: number;
   valor_pendente_retorno: number;
   valor_perdido: number;
+  /** valor_contratado - valor_perdido */
+  resultado: number;
 }
 
 export interface ProjetoItem {

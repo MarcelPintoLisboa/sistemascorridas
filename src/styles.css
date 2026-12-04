@@ -424,7 +424,8 @@ input.invalido:focus { box-shadow: 0 0 0 3px rgba(185, 28, 28, .15); }
      O nome da coluna vem do atributo data-rotulo (src/lib/tabelasMobile.ts).
      Para manter uma tabela como tabela, use a classe "tabela-fixa" (ex.: matriz de permissões). */
   .tabela-wrap.cartao { background: none; border: none; box-shadow: none; overflow: visible; }
-  table:not(.matriz):not(.tabela-fixa) thead { display: none; }
+  table:not(.matriz):not(.tabela-fixa) thead,
+  table:not(.matriz):not(.tabela-fixa) tfoot { display: none; } /* totais: ver Indicadores */
   table:not(.matriz):not(.tabela-fixa),
   table:not(.matriz):not(.tabela-fixa) tbody,
   table:not(.matriz):not(.tabela-fixa) tr,

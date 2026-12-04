@@ -5,7 +5,7 @@ import { msgErro, supabase } from "../lib/supabase";
 import { useRealtime } from "../lib/realtime";
 import { useFotoUrls } from "../lib/fotos";
 import { useAuth } from "../auth/AuthProvider";
-import { fmtData, fmtDataHora } from "../lib/format";
+import { fmtData, fmtDataHora, fmtMoeda } from "../lib/format";
 import { StatusBadge, TipoBadge } from "../components/Badges";
 import { FotoMaterial } from "../components/FotoMaterial";
 import { Modal } from "../components/Modal";
@@ -138,6 +138,23 @@ export function ProjetoDetalhe() {
         <div className="card-num alerta"><span>Pendente de retorno</span><strong>{p.total_pendente_retorno}</strong></div>
         <div className="card-num"><span>Perdido</span><strong>{p.total_perdido}</strong></div>
       </div>
+
+      {(pode("relatorios:ver") || podeEditar) && (
+        <div className="cards">
+          <div className="card-num destaque">
+            <span>Valor do projeto</span>
+            <strong>{p.valor_contratado == null ? "-" : fmtMoeda(Number(p.valor_contratado))}</strong>
+            <small>{p.valor_contratado == null ? "informe em Editar" : "receita (aluguel cobrado)"}</small>
+          </div>
+          <div className="card-num alerta"><span>Perdas no projeto</span><strong>{fmtMoeda(Number(p.valor_perdido))}</strong><small>{p.total_perdido} un perdidas</small></div>
+          <div className={`card-num ${Number(p.resultado) < 0 ? "alerta" : ""}`}>
+            <span>Resultado</span>
+            <strong>{fmtMoeda(Number(p.resultado))}</strong>
+            <small>{p.valor_contratado ? `margem ${Math.round((Number(p.resultado) / Number(p.valor_contratado)) * 100)}%` : "valor − perdas"}</small>
+          </div>
+          <div className="card-num"><span>Material enviado</span><strong>{fmtMoeda(Number(p.valor_enviado))}</strong><small>valor de reposição</small></div>
+        </div>
+      )}
 
       {erro && <div className="erro">{erro}</div>}
 
