@@ -43,7 +43,7 @@ small { color: var(--suave); }
 .so-imprimir { display: none; }
 
 /* ---------- Layout ---------- */
-.app { display: flex; min-height: 100vh; }
+.app { display: flex; min-height: 100vh; min-height: 100dvh; }
 .lateral {
   width: 248px; background: #fff; border-right: 1px solid var(--borda);
   display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; flex-shrink: 0;
@@ -140,7 +140,7 @@ label.inline input { width: auto; }
 .aviso { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; padding: .65rem .85rem; border-radius: 10px; margin-bottom: 1rem; font-size: .9rem; }
 .vazio { color: var(--suave); text-align: center; padding: 1.25rem; }
 .txt-alerta { color: var(--alerta) !important; font-weight: 650; }
-.carregando { display: grid; place-items: center; height: 100vh; color: var(--suave); }
+.carregando { display: grid; place-items: center; height: 100vh; height: 100dvh; color: var(--suave); }
 
 .filtros { display: flex; gap: .55rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
 .filtros > input, .filtros > select { width: auto; min-width: 180px; flex: 0 1 260px; }
@@ -251,7 +251,7 @@ a.card-num:hover { text-decoration: none; transform: translateY(-1px); }
 
 /* ---------- Login ---------- */
 .tela-login {
-  min-height: 100vh; display: grid; place-items: center; padding: 1rem;
+  min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 1rem;
   background:
     radial-gradient(circle at 85% 15%, rgba(164, 205, 57, .35), transparent 35%),
     radial-gradient(circle at 10% 90%, rgba(164, 205, 57, .18), transparent 40%),
@@ -349,15 +349,6 @@ input.invalido:focus { box-shadow: 0 0 0 3px rgba(185, 28, 28, .15); }
 .campo-senha .olho { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--suave); padding: .35rem; border-radius: 8px; display: inline-flex; }
 .campo-senha .olho:hover { color: var(--cor); background: var(--cor-clara); }
 /* interruptor liga/desliga */
-.interruptor { flex-direction: row !important; align-items: center; gap: .7rem; font-weight: 600; cursor: pointer; margin: .5rem 0; }
-.interruptor input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.interruptor .trilho { width: 50px; height: 28px; border-radius: 999px; background: #cdd5e3; position: relative; transition: background .2s; flex-shrink: 0; }
-.interruptor .bolinha { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
-.interruptor input:checked + .trilho { background: var(--acento); }
-.interruptor input:checked + .trilho .bolinha { transform: translateX(22px); }
-.interruptor input:focus-visible + .trilho { outline: 3px solid rgba(23, 70, 158, .35); outline-offset: 2px; }
-.interruptor.desabilitado { cursor: not-allowed; opacity: .55; }
-/* interruptor liga/desliga */
 .interruptor { flex-direction: row !important; align-items: center; gap: .7rem; font-weight: 600; cursor: pointer; margin: .5rem 0; position: relative; }
 .interruptor input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .interruptor .trilho { width: 50px; height: 28px; border-radius: 999px; background: #cdd5e3; position: relative; transition: background .2s; flex-shrink: 0; }
@@ -376,3 +367,99 @@ input.invalido:focus { box-shadow: 0 0 0 3px rgba(185, 28, 28, .15); }
 /* endereços */
 .endereco-linha { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; color: var(--suave); font-size: .85rem; margin: .2rem 0 0; }
 .endereco-linha a { font-weight: 650; margin-left: .35rem; }
+
+/* =====================================================================
+   CELULAR E TABLET (apps Android/iOS e navegador em tela pequena)
+   ===================================================================== */
+.lateral { height: 100dvh; }
+.chat { height: calc(100dvh - 3.5rem); }
+
+@media (max-width: 860px) {
+  .lateral { width: min(290px, 86vw); padding-bottom: env(safe-area-inset-bottom); }
+  .lateral nav a, .menu-grupo-titulo { padding: .8rem .85rem; }       /* alvo de toque maior */
+  .chat { height: calc(100dvh - 6rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  h1 { font-size: 1.35rem; }
+  .cartao { padding: 1rem; }
+  .grade-quem { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  /* iPhone dá zoom em campos com fonte menor que 16px */
+  input, select, textarea { font-size: 16px; }
+  .input-num { width: 92px; }
+
+  /* botões: área de toque de pelo menos 40px */
+  .btn { min-height: 42px; }
+  .btn.pequeno, .btn.btn-senha { min-height: 36px; }
+  .btn-icone { padding: .55rem; }
+
+  /* cabeçalho das telas: título em cima, botões ocupando a largura */
+  .cabecalho > .acoes, .cabecalho > div:last-child:not(:first-child) { width: 100%; }
+  .cabecalho > .acoes { justify-content: stretch; }
+  .cabecalho > .acoes > .btn { flex: 1 1 auto; }
+
+  /* filtros um embaixo do outro */
+  .filtros > input, .filtros > select, .busca { flex: 1 1 100%; min-width: 0; }
+  .filtros label.inline { flex: 1 1 45%; }
+  .filtros label.inline input { flex: 1; min-width: 0; }
+  .segmentado { flex-wrap: wrap; }
+
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .card-num { padding: .8rem .85rem; }
+  .card-num strong { font-size: 1.25rem; overflow-wrap: anywhere; }
+
+  .msg { max-width: 92%; }
+  .chat-entrada .btn { flex-shrink: 0; }
+  .barra-linha { grid-template-columns: minmax(70px, 34%) 1fr auto; gap: .4rem; }
+  .barra-valor { min-width: 0; }
+  .linha-senha { flex-wrap: wrap; }
+  .linha-senha input, .linha-senha select { flex: 1 1 160px; }
+  .modal { max-height: 92dvh; }
+  .modal-corpo { padding: 1rem; }
+  .modal .acoes > .btn { flex: 1 1 auto; }
+  .cartao.login { padding: 1.5rem 1.25rem; }
+  .foto-edit, .foto-add { width: calc(33.33% - .4rem); height: auto; aspect-ratio: 1; }
+
+  /* ---------- Tabelas no celular: cada linha vira um cartão ----------
+     O nome da coluna vem do atributo data-rotulo (src/lib/tabelasMobile.ts).
+     Para manter uma tabela como tabela, use a classe "tabela-fixa" (ex.: matriz de permissões). */
+  .tabela-wrap.cartao { background: none; border: none; box-shadow: none; overflow: visible; }
+  table:not(.matriz):not(.tabela-fixa) thead { display: none; }
+  table:not(.matriz):not(.tabela-fixa),
+  table:not(.matriz):not(.tabela-fixa) tbody,
+  table:not(.matriz):not(.tabela-fixa) tr,
+  table:not(.matriz):not(.tabela-fixa) td { display: block; width: 100%; }
+  table:not(.matriz):not(.tabela-fixa) tr {
+    background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: .45rem .8rem;
+    margin-bottom: .6rem; box-shadow: var(--sombra);
+  }
+  table:not(.matriz):not(.tabela-fixa) td {
+    display: flex; justify-content: space-between; align-items: center; gap: .8rem;
+    border: none; padding: .38rem 0; text-align: right; min-height: 2rem; overflow-wrap: anywhere;
+  }
+  table:not(.matriz):not(.tabela-fixa) td + td { border-top: 1px dashed #eef1f6; }
+  table:not(.matriz):not(.tabela-fixa) td::before {
+    content: attr(data-rotulo); flex-shrink: 0; max-width: 45%; text-align: left;
+    font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--suave);
+  }
+  table:not(.matriz):not(.tabela-fixa) td[data-rotulo=""]::before { display: none; }
+  table:not(.matriz):not(.tabela-fixa) td[data-rotulo=""] { justify-content: flex-end; }
+  /* primeira coluna = título do cartão */
+  table:not(.matriz):not(.tabela-fixa) td:first-child { font-weight: 650; font-size: .98rem; }
+  table:not(.matriz):not(.tabela-fixa) td.vazio,
+  table:not(.matriz):not(.tabela-fixa) td[colspan] { display: block; text-align: center; }
+  table:not(.matriz):not(.tabela-fixa) td.vazio::before,
+  table:not(.matriz):not(.tabela-fixa) td[colspan]::before { display: none; }
+  table:not(.matriz):not(.tabela-fixa) .acoes-linha { justify-content: flex-end; }
+  table:not(.matriz):not(.tabela-fixa) tr.matriz-grupo { padding: .3rem .8rem; }
+  tbody tr:hover { background: #fff; }
+  .detalhe-log { max-width: none; text-align: left; }
+
+  /* matriz de permissões continua tabela, com rolagem lateral */
+  .matriz { min-width: 560px; }
+}
+
+@media (max-width: 380px) {
+  .cards { grid-template-columns: 1fr; }
+  .saldos { grid-template-columns: 1fr 1fr; }
+}

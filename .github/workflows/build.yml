@@ -192,7 +192,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: release/*.exe
+          path: |
+            release/*.exe
+            release/*.zip
 
   release:
     name: Publicar Release
