@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { AuthProvider, useAuth } from "./auth/AuthProvider";
 import type { Permissao } from "./lib/permissoes";
 import { Layout } from "./components/Layout";
+import { ConfiguracaoAusente, ErroGeral } from "./components/ErroGeral";
+import { supabaseConfigurado } from "./lib/supabase";
 import { Login, SemAcesso } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
 import { Materiais } from "./pages/Materiais";
@@ -50,11 +52,14 @@ function Rotas() {
 
 // HashRouter: funciona em file:// (Electron) e dentro do app Android/iOS (Capacitor)
 export default function App() {
+  if (!supabaseConfigurado) return <ConfiguracaoAusente />;
   return (
-    <AuthProvider>
-      <HashRouter>
-        <Rotas />
-      </HashRouter>
-    </AuthProvider>
+    <ErroGeral>
+      <AuthProvider>
+        <HashRouter>
+          <Rotas />
+        </HashRouter>
+      </AuthProvider>
+    </ErroGeral>
   );
 }

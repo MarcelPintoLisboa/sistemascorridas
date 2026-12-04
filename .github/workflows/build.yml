@@ -26,8 +26,21 @@ env:
   NODE_VERSION: "22"
 
 jobs:
+  verificar:
+    name: Verificar configuração
+    runs-on: ubuntu-latest
+    steps:
+      - name: Secrets do Supabase
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Cadastre os secrets VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY em Settings > Secrets and variables > Actions. Sem eles o app abre em branco."
+            exit 1
+          fi
+          echo "Secrets do Supabase configurados."
+
   android:
     name: Android (APK)
+    needs: verificar
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -92,6 +105,7 @@ jobs:
 
   ios:
     name: iOS (IPA não assinado)
+    needs: verificar
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -139,6 +153,7 @@ jobs:
 
   windows:
     name: Windows (instalador)
+    needs: verificar
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

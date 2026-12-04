@@ -1,15 +1,18 @@
 import { createClient } from "@supabase/supabase-js";
 
-const url = import.meta.env.VITE_SUPABASE_URL as string;
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? "";
+const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? "";
 
-if (!url || !anonKey) {
-  console.error("Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no arquivo .env");
-}
+/** false quando o app foi gerado sem VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY */
+export const supabaseConfigurado = /^https?:\/\//.test(url) && anonKey.length > 20;
 
-export const supabase = createClient(url, anonKey, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
-});
+// Com configuração ausente, usa valores provisórios só para o app não quebrar ao abrir;
+// a tela de "configuração ausente" é exibida no lugar do sistema (ver App.tsx).
+export const supabase = createClient(
+  supabaseConfigurado ? url : "https://configuracao-ausente.supabase.co",
+  supabaseConfigurado ? anonKey : "configuracao-ausente",
+  { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } },
+);
 
 export const BUCKET_FOTOS = "estoque-materiais";
 
