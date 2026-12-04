@@ -16,6 +16,7 @@ Backend: **Supabase** (o mesmo banco dos outros sistemas). Todas as tabelas, vie
   - `estoque_perfis`: os perfis e as permissões de cada um, editáveis na tela **Controle de acesso** (matriz de permissões e aba "Quem acessa o quê").
   - Perfis iniciais: Administrador (tudo), Gestor, Operador e Consulta.
   - **Relatórios e indicadores**: só o perfil Administrador, por padrão.
+- **Cadastro de endereços** (depósitos e locais de evento, com busca pelo CEP): o projeto escolhe o local do evento e o material escolhe o depósito; as telas mostram o endereço completo e o link do mapa.
 - **Cadastro de materiais com fotos** (câmera do celular ou galeria; compressão automática; bucket privado).
 - **Projetos (corridas)** com demanda de materiais. Ao adicionar um material, o sistema mostra quanto fica **livre** no estoque.
 - **Saída / retorno / perda** item a item ou em lote ("Enviar tudo" / "Retornar tudo"). Os saldos são atualizados de forma atômica no banco e **aparecem ao vivo** em todas as telas abertas (Supabase Realtime).
@@ -35,6 +36,7 @@ No **SQL Editor** do projeto `gchvpknsxvxozbfmsplf`, rode em ordem:
 4. `supabase/migrations/20261204000300_estoque_controle_acesso.sql`
 5. `supabase/migrations/20261204000400_estoque_usuarios.sql`
 6. `supabase/migrations/20261204000500_estoque_definir_senha.sql`
+7. `supabase/migrations/20261204000600_estoque_enderecos.sql`
 
 Os scripts só criam objetos `estoque_*`, o bucket `estoque-materiais` e políticas próprias. Não alteram tabelas dos outros sistemas.
 

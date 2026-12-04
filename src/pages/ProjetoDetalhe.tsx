@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowDownToLine, ArrowUpFromLine, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Pencil, Plus, Trash2, MapPin } from "lucide-react";
 import { msgErro, supabase } from "../lib/supabase";
 import { useRealtime } from "../lib/realtime";
 import { useFotoUrls } from "../lib/fotos";
@@ -12,6 +12,7 @@ import { Modal } from "../components/Modal";
 import { MovimentacaoModal } from "../components/MovimentacaoModal";
 import { ProjetoFormModal } from "./ProjetoForm";
 import type { MaterialVw, Movimentacao, ProjetoItem, ProjetoVw, StatusProjeto, TipoMov } from "../lib/types";
+import { linkMapa } from "../lib/enderecos";
 
 interface Linha extends ProjetoItem {
   mat?: MaterialVw;
@@ -107,9 +108,15 @@ export function ProjetoDetalhe() {
         <div>
           <h1>{p.nome} <StatusBadge status={p.status} /></h1>
           <p className="ajuda">
-            {p.codigo && <>{p.codigo} · </>}{p.local ?? "Local não informado"} · Evento: {fmtData(p.data_evento)} ·
+            {p.codigo && <>{p.codigo} · </>}{p.endereco_nome ?? p.local ?? "Local não informado"} · Evento: {fmtData(p.data_evento)} ·
             Saída: {fmtData(p.data_saida)} · Retorno previsto: {fmtData(p.data_retorno_prevista)} · Responsável: {p.responsavel_nome ?? "-"}
           </p>
+          {p.endereco_texto && (
+            <p className="endereco-linha">
+              <MapPin size={14} /> {p.endereco_texto}
+              {linkMapa(p.endereco_texto) && <a href={linkMapa(p.endereco_texto)!} target="_blank" rel="noreferrer">Abrir no mapa</a>}
+            </p>
+          )}
         </div>
         {podeEditar && (
           <div className="acoes">

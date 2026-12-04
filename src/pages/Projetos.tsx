@@ -51,7 +51,7 @@ export function Projetos() {
               <tr key={p.id} className="clicavel" onClick={() => nav(`/projetos/${p.id}`)}>
                 <td><Link to={`/projetos/${p.id}`}><strong>{p.nome}</strong></Link><small className="bloco">{p.codigo ?? ""}</small></td>
                 <td>{fmtData(p.data_evento)}</td>
-                <td>{p.local ?? "-"}</td>
+                <td>{p.endereco_nome ?? p.local ?? "-"}{p.endereco_cidade && <small className="bloco">{p.endereco_cidade}{p.endereco_uf ? ` - ${p.endereco_uf}` : ""}</small>}</td>
                 <td>{p.responsavel_nome ?? "-"}</td>
                 <td><StatusBadge status={p.status} /></td>
                 <td className="num">{p.total_itens}</td>

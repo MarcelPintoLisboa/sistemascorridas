@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Modal } from "../components/Modal";
+import { SeletorEndereco } from "../components/SeletorEndereco";
 import { msgErro, supabase } from "../lib/supabase";
 import type { Projeto, Usuario } from "../lib/types";
 
@@ -12,6 +13,7 @@ export function ProjetoFormModal({ projeto, aoFechar, aoSalvar }: {
     nome: projeto?.nome ?? "",
     codigo: projeto?.codigo ?? "",
     local: projeto?.local ?? "",
+    endereco_id: projeto?.endereco_id ?? "",
     data_evento: projeto?.data_evento ?? "",
     data_saida: projeto?.data_saida ?? "",
     data_retorno_prevista: projeto?.data_retorno_prevista ?? "",
@@ -36,7 +38,8 @@ export function ProjetoFormModal({ projeto, aoFechar, aoSalvar }: {
     const dados = {
       nome: f.nome.trim(),
       codigo: f.codigo.trim() || null,
-      local: f.local.trim() || null,
+      endereco_id: f.endereco_id || null,
+      local: f.local.trim() || null, // nome do endereço (mantido para relatórios e assistente)
       data_evento: f.data_evento || null,
       data_saida: f.data_saida || null,
       data_retorno_prevista: f.data_retorno_prevista || null,
@@ -58,7 +61,10 @@ export function ProjetoFormModal({ projeto, aoFechar, aoSalvar }: {
         <div className="grade-form">
           <label className="col-2">Nome da corrida / projeto *<input value={f.nome} onChange={set("nome")} required autoFocus /></label>
           <label>Código<input value={f.codigo} onChange={set("codigo")} /></label>
-          <label>Local<input value={f.local} onChange={set("local")} /></label>
+          <label className="col-2">Local do evento
+            <SeletorEndereco value={f.endereco_id} tipo="evento" vazio="Escolha o local do evento"
+              onChange={(id, e) => setF((x) => ({ ...x, endereco_id: id, local: e?.nome ?? "" }))} />
+          </label>
           <label>Data do evento<input type="date" value={f.data_evento} onChange={set("data_evento")} /></label>
           <label>Saída do material<input type="date" value={f.data_saida} onChange={set("data_saida")} /></label>
           <label>Retorno previsto<input type="date" value={f.data_retorno_prevista} onChange={set("data_retorno_prevista")} /></label>

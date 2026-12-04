@@ -79,7 +79,7 @@ export function Materiais() {
             {filtrada.map((m) => (
               <tr key={m.id} className={!m.ativo ? "inativo" : ""}>
                 <td><FotoMaterial url={m.foto_principal ? urls[m.foto_principal] : undefined} /></td>
-                <td><Link to={`/materiais/${m.id}`}><strong>{m.nome}</strong></Link><small className="bloco">{m.codigo ?? ""} {m.localizacao ? `· ${m.localizacao}` : ""}</small></td>
+                <td><Link to={`/materiais/${m.id}`}><strong>{m.nome}</strong></Link><small className="bloco">{[m.codigo, m.endereco_nome, m.localizacao].filter(Boolean).join(" · ")}</small></td>
                 <td>{m.categoria_nome ?? "-"}</td>
                 <td className="num">{m.quantidade_total}</td>
                 <td className={`num ${m.estoque_minimo > 0 && m.quantidade_disponivel <= m.estoque_minimo ? "txt-alerta" : ""}`}><strong>{m.quantidade_disponivel}</strong></td>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Camera, ImagePlus, Star, Tags, Trash2 } from "lucide-react";
 import { CategoriasModal } from "../components/CategoriasModal";
+import { SeletorEndereco } from "../components/SeletorEndereco";
 import { BUCKET_FOTOS, msgErro, supabase } from "../lib/supabase";
 import { comprimirImagem } from "../lib/imagem";
 import { useFotoUrls } from "../lib/fotos";
@@ -11,7 +12,7 @@ interface NovaFoto { arquivo: File; preview: string }
 
 const VAZIO = {
   codigo: "", nome: "", descricao: "", categoria_id: "", unidade: "un",
-  estoque_minimo: "0", localizacao: "", valor_unitario: "", ativo: true,
+  estoque_minimo: "0", localizacao: "", endereco_id: "", valor_unitario: "", ativo: true,
 };
 
 export function MaterialForm() {
@@ -41,7 +42,7 @@ export function MaterialForm() {
       if (!m) return;
       setF({
         codigo: m.codigo ?? "", nome: m.nome, descricao: m.descricao ?? "", categoria_id: m.categoria_id ?? "",
-        unidade: m.unidade, estoque_minimo: String(m.estoque_minimo), localizacao: m.localizacao ?? "",
+        unidade: m.unidade, estoque_minimo: String(m.estoque_minimo), localizacao: m.localizacao ?? "", endereco_id: m.endereco_id ?? "",
         valor_unitario: m.valor_unitario != null ? String(m.valor_unitario) : "", ativo: m.ativo,
       });
     });
@@ -75,6 +76,7 @@ export function MaterialForm() {
         unidade: f.unidade.trim() || "un",
         estoque_minimo: parseInt(f.estoque_minimo, 10) || 0,
         localizacao: f.localizacao.trim() || null,
+        endereco_id: f.endereco_id || null,
         valor_unitario: f.valor_unitario ? Number(f.valor_unitario.replace(",", ".")) : null,
         ativo: f.ativo,
       };
@@ -144,7 +146,11 @@ export function MaterialForm() {
           </label>
           <label>Unidade<input value={f.unidade} onChange={set("unidade")} placeholder="un, m, kg, par..." /></label>
           <label>Estoque mínimo<input type="number" min={0} value={f.estoque_minimo} onChange={set("estoque_minimo")} /></label>
-          <label>Localização no depósito<input value={f.localizacao} onChange={set("localizacao")} placeholder="Ex.: Galpão A, prateleira 3" /></label>
+          <label>Depósito
+            <SeletorEndereco value={f.endereco_id} tipo="deposito" vazio="Escolha o depósito"
+              onChange={(id) => setF((x) => ({ ...x, endereco_id: id }))} />
+          </label>
+          <label>Posição no depósito<input value={f.localizacao} onChange={set("localizacao")} placeholder="Ex.: Galpão A, prateleira 3" /></label>
           <label>Preço unitário (R$)<input inputMode="decimal" value={f.valor_unitario} onChange={set("valor_unitario")} placeholder="Custo de reposição, ex.: 1250,00" /></label>
           {!editando && (
             <label>Quantidade inicial em estoque<input type="number" min={0} value={qtdInicial} onChange={(e) => setQtdInicial(e.target.value)} /></label>

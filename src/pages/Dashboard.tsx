@@ -52,7 +52,7 @@ export function Dashboard() {
             {projetos.map((p) => (
               <li key={p.id}>
                 <Link to={`/projetos/${p.id}`}>
-                  <div><strong>{p.nome}</strong><small>{fmtData(p.data_evento)} · {p.local ?? "-"}</small></div>
+                  <div><strong>{p.nome}</strong><small>{fmtData(p.data_evento)} · {p.endereco_nome ?? p.local ?? "-"}</small></div>
                   <div className="dir">
                     <StatusBadge status={p.status} />
                     <small>{p.total_a_enviar} a enviar · {p.total_pendente_retorno} a retornar</small>

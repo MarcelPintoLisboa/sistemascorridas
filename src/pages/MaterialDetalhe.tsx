@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Pencil } from "lucide-react";
+import { Pencil, MapPin } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useRealtime } from "../lib/realtime";
 import { useFotoUrls } from "../lib/fotos";
@@ -9,6 +9,7 @@ import { fmtDataHora, fmtMoeda } from "../lib/format";
 import { StatusBadge, TipoBadge } from "../components/Badges";
 import { MovimentacaoModal } from "../components/MovimentacaoModal";
 import type { Foto, MaterialVw, Movimentacao, ProjetoItem, StatusProjeto, TipoMov } from "../lib/types";
+import { linkMapa } from "../lib/enderecos";
 
 type ItemComProjeto = ProjetoItem & { projeto: { id: string; nome: string; status: StatusProjeto } | null };
 
@@ -51,7 +52,13 @@ export function MaterialDetalhe() {
       <div className="cabecalho">
         <div>
           <h1>{m.nome} {!m.ativo && <span className="badge">Inativo</span>}</h1>
-          <p className="ajuda">{m.codigo ?? "Sem código"} · {m.categoria_nome ?? "Sem categoria"} · {m.localizacao ?? "Sem localização"}</p>
+          <p className="ajuda">{m.codigo ?? "Sem código"} · {m.categoria_nome ?? "Sem categoria"} · {m.endereco_nome ?? "Sem depósito"}{m.localizacao ? ` (${m.localizacao})` : ""}</p>
+          {m.endereco_texto && (
+            <p className="endereco-linha">
+              <MapPin size={14} /> {m.endereco_texto}
+              {linkMapa(m.endereco_texto) && <a href={linkMapa(m.endereco_texto)!} target="_blank" rel="noreferrer">Abrir no mapa</a>}
+            </p>
+          )}
         </div>
         {pode("materiais:editar") && <Link to={`/materiais/${m.id}/editar`} className="btn"><Pencil size={16} /> Editar</Link>}
       </div>

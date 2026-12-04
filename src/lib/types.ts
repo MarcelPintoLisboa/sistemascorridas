@@ -31,6 +31,24 @@ export interface Usuario {
   perfil?: Perfil | null;
 }
 
+export type TipoEndereco = "deposito" | "evento" | "outro";
+
+/** Endereço cadastrado (depósitos e locais de evento) */
+export interface Endereco {
+  id: string;
+  nome: string;
+  tipo: TipoEndereco;
+  cep: string | null;
+  logradouro: string | null;
+  numero: string | null;
+  complemento: string | null;
+  bairro: string | null;
+  cidade: string | null;
+  uf: string | null;
+  referencia: string | null;
+  ativo: boolean;
+}
+
 export interface Categoria {
   id: string;
   nome: string;
@@ -47,6 +65,7 @@ export interface Material {
   quantidade_disponivel: number;
   estoque_minimo: number;
   localizacao: string | null;
+  endereco_id: string | null;
   valor_unitario: number | null;
   ativo: boolean;
   created_at: string;
@@ -62,6 +81,8 @@ export interface MaterialVw extends Material {
   valor_total: number;
   valor_em_estoque: number;
   valor_em_uso: number;
+  endereco_nome: string | null;
+  endereco_texto: string | null;
 }
 
 export interface Foto {
@@ -78,6 +99,7 @@ export interface Projeto {
   nome: string;
   descricao: string | null;
   local: string | null;
+  endereco_id: string | null;
   data_evento: string | null;
   data_saida: string | null;
   data_retorno_prevista: string | null;
@@ -88,6 +110,10 @@ export interface Projeto {
 
 export interface ProjetoVw extends Projeto {
   responsavel_nome: string | null;
+  endereco_nome: string | null;
+  endereco_texto: string | null;
+  endereco_cidade: string | null;
+  endereco_uf: string | null;
   total_itens: number;
   total_solicitado: number;
   total_enviado: number;
