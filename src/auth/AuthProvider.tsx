@@ -1,82 +1,181 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import type { Permissao } from "../lib/permissoes";
-import type { Acesso, Perfil } from "../lib/types";
+import type { Perfil, Usuario } from "../lib/types";
+
+// Mesmo modelo de autenticação do Corre+ (AuthProvider + corre_minha_conta),
+// com estoque_usuarios e perfis com permissões.
 
 interface AuthCtx {
   session: Session | null;
-  /** registro do usuário em estoque_controle_acesso */
-  acesso: Acesso | null;
+  /** cadastro do usuário em estoque_usuarios */
+  usuario: Usuario | null;
   /** perfil do usuário (com as permissões) */
   perfil: Perfil | null;
+  /** administrador geral fixo: sempre tem todas as permissões */
+  isAdminGeral: boolean;
   carregando: boolean;
   pode: (p: Permissao) => boolean;
+  refreshProfile: () => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
   sair: () => Promise<void>;
+  /** aviso para a tela de login (conta desativada, sem acesso, e-mail não confirmado...) */
+  authNotice: string | null;
+  clearAuthNotice: () => void;
 }
 
-const Ctx = createContext<AuthCtx>(null as unknown as AuthCtx);
+const Ctx = createContext<AuthCtx | null>(null);
+
+/** Motivo da falha no login, para a tela mostrar a mensagem no campo certo */
+export type LoginErrorCode = "credenciais" | "nao_confirmado" | "limite" | "rede" | "outro";
+
+export class LoginError extends Error {
+  code: LoginErrorCode;
+  constructor(code: LoginErrorCode, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+function loginErrorCode(msg: string): LoginErrorCode {
+  if (/invalid login|invalid credentials/i.test(msg)) return "credenciais";
+  if (/email not confirmed/i.test(msg)) return "nao_confirmado";
+  if (/rate limit|too many|security purposes/i.test(msg)) return "limite";
+  if (/network|fetch|timeout|failed to/i.test(msg)) return "rede";
+  return "outro";
+}
+
+interface MinhaConta {
+  situacao: "ok" | "desativado" | "nao_confirmado" | "sem_acesso";
+  usuario: Usuario;
+  perfil: Perfil | null;
+  admin_geral: boolean;
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [sessaoCarregada, setSessaoCarregada] = useState(false);
-  const [acesso, setAcesso] = useState<Acesso | null>(null);
-  const [acessoCarregando, setAcessoCarregando] = useState(false);
+  const [usuario, setUsuario] = useState<Usuario | null>(null);
+  const [perfil, setPerfil] = useState<Perfil | null>(null);
+  const [isAdminGeral, setIsAdminGeral] = useState(false);
+  const [carregando, setCarregando] = useState(true);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_evento, s) => {
-      setSession(s);
-      setSessaoCarregada(true);
-    });
-    return () => data.subscription.unsubscribe();
-  }, []);
-
-  const uid = session?.user.id;
-  useEffect(() => {
-    if (!uid) {
-      setAcesso(null);
+  /** Liga o cadastro de estoque_usuarios ao login e carrega o perfil (controle de acesso) */
+  const loadAccount = useCallback(async (s: Session | null) => {
+    if (!s) {
+      setUsuario(null);
+      setPerfil(null);
+      setIsAdminGeral(false);
       return;
     }
-    let ativo = true;
-    const carregar = () =>
-      supabase
-        .from("estoque_controle_acesso")
-        .select("*, perfil:estoque_perfis(*)")
-        .eq("id", uid)
-        .maybeSingle()
-        .then(({ data }) => {
-          if (!ativo) return;
-          setAcesso(data && data.ativo ? (data as Acesso) : null);
-          setAcessoCarregando(false);
-        });
-    setAcessoCarregando(true);
-    carregar();
+    const meta = s.user.user_metadata ?? {};
+    const { data, error } = await supabase.rpc("estoque_minha_conta", {
+      p_full_name: (meta.full_name as string) ?? null,
+      p_phone: (meta.phone as string) ?? null,
+    });
+    if (error || !data) {
+      setUsuario(null);
+      setPerfil(null);
+      setAuthNotice(`Não foi possível carregar sua conta${error ? `: ${error.message}` : ""}. Tente de novo.`);
+      await supabase.auth.signOut();
+      return;
+    }
+    const conta = data as MinhaConta;
+    // os avisos aparecem na tela de login
+    if (conta.situacao === "nao_confirmado") {
+      setAuthNotice("Confirme seu e-mail pelo link que enviamos e depois entre de novo.");
+      await supabase.auth.signOut();
+      return;
+    }
+    if (conta.situacao === "desativado") {
+      setAuthNotice("Seu acesso ao Estoque foi desativado. Fale com o administrador.");
+      await supabase.auth.signOut();
+      return;
+    }
+    if (conta.situacao === "sem_acesso") {
+      setAuthNotice("Seu login ainda não tem acesso ao Estoque. Peça ao administrador para cadastrar seu e-mail.");
+      await supabase.auth.signOut();
+      return;
+    }
+    setUsuario(conta.usuario);
+    setPerfil(conta.perfil);
+    setIsAdminGeral(conta.admin_geral);
+  }, []);
 
-    // Se o administrador mudar o perfil/permissões, a tela se ajusta sem precisar sair
+  useEffect(() => {
+    supabase.auth.getSession().then(async ({ data }) => {
+      setSession(data.session);
+      await loadAccount(data.session);
+      setCarregando(false);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_evt, s) => {
+      setSession(s);
+      // fora do callback do Supabase (evita travar o cliente de auth)
+      setTimeout(() => loadAccount(s), 0);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [loadAccount]);
+
+  // Se o administrador mudar o perfil/permissões, a tela se ajusta sem precisar sair
+  const uid = session?.user.id;
+  useEffect(() => {
+    if (!uid) return;
+    const recarregar = () => supabase.auth.getSession().then(({ data }) => loadAccount(data.session));
     const canal = supabase
-      .channel(`acesso-${uid}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "estoque_controle_acesso", filter: `id=eq.${uid}` }, carregar)
-      .on("postgres_changes", { event: "*", schema: "public", table: "estoque_perfis" }, carregar)
+      .channel(`conta-${uid}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "estoque_usuarios", filter: `user_id=eq.${uid}` }, recarregar)
+      .on("postgres_changes", { event: "*", schema: "public", table: "estoque_perfis" }, recarregar)
       .subscribe();
     return () => {
-      ativo = false;
       supabase.removeChannel(canal);
     };
-  }, [uid]);
+  }, [uid, loadAccount]);
 
-  const perfil = acesso?.perfil ?? null;
-  const valor: AuthCtx = {
+  const value: AuthCtx = {
     session,
-    acesso,
+    usuario,
     perfil,
-    carregando: !sessaoCarregada || acessoCarregando,
-    pode: (p) => !!perfil?.permissoes.includes(p),
-    sair: async () => {
+    isAdminGeral,
+    carregando,
+    pode: (p) => isAdminGeral || !!perfil?.permissoes.includes(p),
+    refreshProfile: () => loadAccount(session),
+    async signIn(email, password) {
+      setAuthNotice(null);
+      let error: { message: string } | null = null;
+      try {
+        ({ error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password }));
+      } catch (e) {
+        error = { message: (e as Error).message || "network" };
+      }
+      if (error) {
+        const code = loginErrorCode(error.message);
+        const msg = code === "rede" ? "Sem conexão com a internet. Confira sua rede e tente de novo." : translateAuthError(error.message);
+        throw new LoginError(code, msg);
+      }
+      await supabase.rpc("estoque_registrar_acesso"); // registra o login no log de auditoria
+    },
+    async sair() {
       await supabase.auth.signOut();
     },
+    authNotice,
+    clearAuthNotice: () => setAuthNotice(null),
   };
 
-  return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-export const useAuth = () => useContext(Ctx);
+export function useAuth() {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error("useAuth precisa estar dentro do AuthProvider");
+  return ctx;
+}
+
+function translateAuthError(msg: string) {
+  if (/invalid login/i.test(msg)) return "E-mail ou senha incorretos";
+  if (/password should be/i.test(msg)) return "A senha deve ter pelo menos 6 caracteres";
+  if (/email not confirmed/i.test(msg)) return "Confirme seu e-mail antes de entrar. Abra o link que enviamos (veja também o spam).";
+  if (/too many/i.test(msg)) return "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.";
+  if (/rate limit|security purposes/i.test(msg)) return "Aguarde um minuto antes de pedir outro e-mail.";
+  return msg;
+}

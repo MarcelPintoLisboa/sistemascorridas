@@ -12,7 +12,7 @@ Backend: **Supabase** (o mesmo banco dos outros sistemas). Todas as tabelas, vie
 ## Funcionalidades
 
 - **Login e controle de acesso** (validado no banco via RLS, não só na tela):
-  - `estoque_controle_acesso`: quem tem acesso e com qual perfil.
+  - `estoque_usuarios`: cadastro de quem tem acesso (mesma estrutura de usuários do sistema Corre+: nome, e-mail, telefone, cidade, `trocar_senha` etc.), ligado ao login do Supabase Auth pelo `user_id`.
   - `estoque_perfis`: os perfis e as permissões de cada um, editáveis na tela **Controle de acesso** (matriz de permissões e aba "Quem acessa o quê").
   - Perfis iniciais: Administrador (tudo), Gestor, Operador e Consulta.
   - **Relatórios e indicadores**: só o perfil Administrador, por padrão.
@@ -33,27 +33,22 @@ No **SQL Editor** do projeto `gchvpknsxvxozbfmsplf`, rode em ordem:
 2. `supabase/migrations/20261204000100_estoque_assistente.sql`
 3. `supabase/migrations/20261204000200_estoque_valores_relatorios.sql`
 4. `supabase/migrations/20261204000300_estoque_controle_acesso.sql`
+5. `supabase/migrations/20261204000400_estoque_usuarios.sql`
 
 Os scripts só criam objetos `estoque_*`, o bucket `estoque-materiais` e políticas próprias. Não alteram tabelas dos outros sistemas.
 
-Depois, crie o **primeiro administrador** (use um e-mail que já exista no Auth):
+### Autenticação (igual ao Corre+)
 
-```sql
-insert into public.estoque_controle_acesso (id, nome, email, perfil_id)
-select u.id, 'Seu Nome', u.email, p.id
-  from auth.users u, public.estoque_perfis p
- where lower(u.email) = lower('seu-email@empresa.com') and p.nome = 'Administrador'
-on conflict (id) do update set perfil_id = excluded.perfil_id, ativo = true;
-```
-
-Os demais usuários são liberados pela tela **Controle de acesso**:
-- "Liberar usuário existente" para quem já usa os outros sistemas;
-- "Criar novo usuário", que precisa da Edge Function abaixo.
+- **Administrador geral**: o e-mail definido em `estoque_admin_geral_email()` (hoje `mapl11@hotmail.com`) tem sempre todas as permissões. No primeiro login o cadastro dele é criado sozinho. Para trocar, edite essa função.
+- **Demais usuários**: o administrador cadastra na tela **Controle de acesso** (nome, e-mail, telefone e perfil). O sistema gera uma **senha provisória** para passar à pessoa.
+  - No primeiro acesso a pessoa é obrigada a criar a própria senha.
+  - Se o e-mail já tiver login em outro sistema da empresa, o acesso é liberado com a mesma senha de sempre.
+- **Login**: validação por campo e aviso de "e-mail não encontrado" ou "senha incorreta". Depois de 3 tentativas erradas aparece "Esqueci minha senha" (link por e-mail).
+- **Desativar** um usuário bloqueia o login no Estoque. **Excluir** apaga o cadastro e também o login, se ele foi criado só para o Estoque.
 
 ## 2. Edge Functions
 
 ```sh
-supabase functions deploy estoque-usuarios   --project-ref gchvpknsxvxozbfmsplf
 supabase functions deploy estoque-assistente --project-ref gchvpknsxvxozbfmsplf
 ```
 
@@ -122,12 +117,12 @@ O workflow `.github/workflows/build.yml` gera o APK Android, o IPA iOS (não ass
 
 ```
 src/
-  auth/AuthProvider.tsx     sessão, perfil e permissões
+  auth/AuthProvider.tsx     sessão, conta (estoque_minha_conta), perfil e permissões
   lib/                      supabase, tipos, realtime, fotos, formatação
   components/               layout, modais, badges
   pages/                    telas
 supabase/migrations/        SQL (tabelas estoque_*, RLS, funções, views, storage)
-supabase/functions/         estoque-usuarios, estoque-assistente
+supabase/functions/         estoque-assistente
 claude/                     definição do agente Claude (ant apply)
 electron/main.cjs           app desktop
 capacitor.config.ts         app Android/iOS

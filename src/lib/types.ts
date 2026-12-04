@@ -9,14 +9,25 @@ export interface Perfil {
   permissoes: string[];
 }
 
-/** Usuário com acesso ao sistema (tabela estoque_controle_acesso) */
-export interface Acesso {
+/** Usuário com acesso ao sistema (tabela estoque_usuarios - mesma estrutura do corre_usuarios) */
+export interface Usuario {
   id: string;
-  nome: string;
-  email: string | null;
+  user_id: string | null;
+  email: string;
+  full_name: string;
   perfil_id: string;
   ativo: boolean;
-  created_at: string;
+  phone: string | null;
+  avatar_url: string | null;
+  birth_date: string | null;
+  gender: string | null;
+  city: string | null;
+  instagram: string | null;
+  criado_por: string | null;
+  criado_em: string;
+  updated_at: string;
+  trocar_senha: boolean;
+  aceita_whatsapp: boolean;
   perfil?: Perfil | null;
 }
 

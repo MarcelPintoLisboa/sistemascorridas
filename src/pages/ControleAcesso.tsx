@@ -1,26 +1,26 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { KeyRound, Pencil, Plus, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { KeyRound, Pencil, Plus, RefreshCw, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { msgErro, supabase } from "../lib/supabase";
-import { lerErroFuncao } from "../lib/funcoes";
 import { PERMISSOES } from "../lib/permissoes";
+import { generatePassword } from "../lib/password";
 import { useAuth } from "../auth/AuthProvider";
 import { Modal } from "../components/Modal";
-import type { Acesso, Perfil } from "../lib/types";
+import type { Perfil, Usuario } from "../lib/types";
 
 type Aba = "usuarios" | "perfis" | "quem";
 
 export function ControleAcesso() {
   const [aba, setAba] = useState<Aba>("usuarios");
-  const [usuarios, setUsuarios] = useState<Acesso[]>([]);
+  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [perfis, setPerfis] = useState<Perfil[]>([]);
   const [erro, setErro] = useState("");
 
   const carregar = useCallback(async () => {
     const [u, p] = await Promise.all([
-      supabase.from("estoque_controle_acesso").select("*, perfil:estoque_perfis(*)").order("nome"),
+      supabase.from("estoque_usuarios").select("*, perfil:estoque_perfis(*)").order("full_name"),
       supabase.from("estoque_perfis").select("*").order("nome"),
     ]);
-    setUsuarios((u.data as Acesso[]) ?? []);
+    setUsuarios((u.data as Usuario[]) ?? []);
     setPerfis((p.data as Perfil[]) ?? []);
   }, []);
   useEffect(() => { carregar(); }, [carregar]);
@@ -48,29 +48,42 @@ export function ControleAcesso() {
   );
 }
 
+const nomeDe = (u: Usuario) => u.full_name || u.email;
+
 // ---------------------------------------------------------------------------
-// Usuários
+// Usuários (mesmo modelo do Corre+: o administrador cadastra e o sistema gera
+// uma senha provisória; no 1º acesso a pessoa cria a própria senha)
 // ---------------------------------------------------------------------------
 function AbaUsuarios({ usuarios, perfis, recarregar, setErro }: {
-  usuarios: Acesso[]; perfis: Perfil[]; recarregar: () => void; setErro: (s: string) => void;
+  usuarios: Usuario[]; perfis: Perfil[]; recarregar: () => void; setErro: (s: string) => void;
 }) {
-  const { acesso: eu } = useAuth();
-  const [modal, setModal] = useState<"existente" | "novo" | null>(null);
-  const [senhaDe, setSenhaDe] = useState<Acesso | null>(null);
+  const { usuario: eu } = useAuth();
+  const [novo, setNovo] = useState(false);
+  const [editar, setEditar] = useState<Usuario | null>(null);
+  const [senhaDe, setSenhaDe] = useState<Usuario | null>(null);
   const [filtro, setFiltro] = useState("");
   const [busca, setBusca] = useState("");
 
-  async function atualizar(u: Acesso, dados: Partial<Pick<Acesso, "perfil_id" | "ativo">>) {
+  async function atualizar(u: Usuario, dados: Partial<Pick<Usuario, "perfil_id" | "ativo">>) {
     setErro("");
-    const { error } = await supabase.from("estoque_controle_acesso").update(dados).eq("id", u.id);
+    const { error } = await supabase.from("estoque_usuarios").update(dados).eq("id", u.id);
     if (error) setErro(msgErro(error));
+    recarregar();
+  }
+
+  async function excluir(u: Usuario) {
+    if (!confirm(`Excluir o cadastro de ${nomeDe(u)}?\n\nSe o login foi criado só para o Estoque, ele também é apagado. Se a pessoa usa outros sistemas da empresa, o login dela continua lá.`)) return;
+    setErro("");
+    const { data, error } = await supabase.from("estoque_usuarios").delete().eq("id", u.id).select("id");
+    if (error) setErro(msgErro(error));
+    else if (!data?.length) setErro("Este usuário não pode ser excluído (administrador geral ou você mesmo).");
     recarregar();
   }
 
   const b = busca.toLowerCase();
   const lista = usuarios.filter((u) =>
     (!filtro || u.perfil_id === filtro) &&
-    (!b || u.nome.toLowerCase().includes(b) || (u.email ?? "").toLowerCase().includes(b)));
+    (!b || u.full_name.toLowerCase().includes(b) || u.email.toLowerCase().includes(b)));
 
   return (
     <>
@@ -80,75 +93,108 @@ function AbaUsuarios({ usuarios, perfis, recarregar, setErro }: {
           <option value="">Todos os perfis</option>
           {perfis.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
         </select>
-        <div className="acoes" style={{ marginLeft: "auto" }}>
-          <button className="btn" onClick={() => setModal("existente")}>Liberar usuário existente</button>
-          <button className="btn primario" onClick={() => setModal("novo")}><UserPlus size={16} /> Criar novo usuário</button>
-        </div>
+        <button className="btn primario" style={{ marginLeft: "auto" }} onClick={() => setNovo(true)}><UserPlus size={16} /> Cadastrar usuário</button>
       </div>
       <div className="tabela-wrap cartao">
         <table>
-          <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Ativo</th><th></th></tr></thead>
+          <thead><tr><th>Nome</th><th>E-mail</th><th>Telefone</th><th>Perfil</th><th>Ativo</th><th>Situação</th><th></th></tr></thead>
           <tbody>
-            {lista.map((u) => (
-              <tr key={u.id} className={!u.ativo ? "inativo" : ""}>
-                <td><strong>{u.nome}</strong>{u.id === eu?.id && <small> (você)</small>}</td>
-                <td>{u.email}</td>
-                <td>
-                  <select value={u.perfil_id} disabled={u.id === eu?.id} onChange={(e) => atualizar(u, { perfil_id: e.target.value })}>
-                    {perfis.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
-                  </select>
-                </td>
-                <td><input type="checkbox" checked={u.ativo} disabled={u.id === eu?.id} onChange={(e) => atualizar(u, { ativo: e.target.checked })} /></td>
-                <td><button className="btn-icone" title="Redefinir senha" onClick={() => setSenhaDe(u)}><KeyRound size={16} /></button></td>
-              </tr>
-            ))}
-            {lista.length === 0 && <tr><td colSpan={5} className="vazio">Nenhum usuário.</td></tr>}
+            {lista.map((u) => {
+              const souEu = u.id === eu?.id;
+              return (
+                <tr key={u.id} className={!u.ativo ? "inativo" : ""}>
+                  <td><strong>{u.full_name || "-"}</strong>{souEu && <small> (você)</small>}</td>
+                  <td>{u.email}</td>
+                  <td>{u.phone ?? "-"}</td>
+                  <td>
+                    <select value={u.perfil_id} disabled={souEu} onChange={(e) => atualizar(u, { perfil_id: e.target.value })}>
+                      {perfis.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+                    </select>
+                  </td>
+                  <td><input type="checkbox" checked={u.ativo} disabled={souEu} onChange={(e) => atualizar(u, { ativo: e.target.checked })} /></td>
+                  <td>
+                    {!u.user_id ? <small>Aguardando 1º acesso</small>
+                      : u.trocar_senha ? <small className="txt-alerta">Senha provisória</small>
+                      : <small>Ativo</small>}
+                  </td>
+                  <td className="acoes-linha">
+                    <button className="btn-icone" title="Editar dados" onClick={() => setEditar(u)}><Pencil size={16} /></button>
+                    <button className="btn-icone" title="Gerar senha provisória" onClick={() => setSenhaDe(u)}><KeyRound size={16} /></button>
+                    {!souEu && <button className="btn-icone" title="Excluir usuário" onClick={() => excluir(u)}><Trash2 size={16} /></button>}
+                  </td>
+                </tr>
+              );
+            })}
+            {lista.length === 0 && <tr><td colSpan={7} className="vazio">Nenhum usuário.</td></tr>}
           </tbody>
         </table>
       </div>
-      {modal && <NovoAcessoModal modo={modal} perfis={perfis} aoFechar={() => setModal(null)} aoSalvar={recarregar} />}
-      {senhaDe && <SenhaModal usuario={senhaDe} aoFechar={() => setSenhaDe(null)} />}
+      {novo && <NovoUsuarioModal perfis={perfis} aoFechar={() => setNovo(false)} aoSalvar={recarregar} />}
+      {editar && <EditarUsuarioModal usuario={editar} aoFechar={() => setEditar(null)} aoSalvar={recarregar} />}
+      {senhaDe && <SenhaModal usuario={senhaDe} aoFechar={() => setSenhaDe(null)} aoSalvar={recarregar} />}
     </>
   );
 }
 
-function NovoAcessoModal({ modo, perfis, aoFechar, aoSalvar }: {
-  modo: "existente" | "novo"; perfis: Perfil[]; aoFechar: () => void; aoSalvar: () => void;
-}) {
+/** Mostra a senha provisória para o administrador passar à pessoa */
+function SenhaGerada({ email, senha }: { email: string; senha: string }) {
+  const [copiado, setCopiado] = useState(false);
+  return (
+    <div className="form">
+      <p>Passe estes dados para a pessoa. No primeiro acesso ela vai criar uma senha só dela.</p>
+      <div className="email-acesso"><small>E-MAIL DE ACESSO</small><strong>{email}</strong></div>
+      <div className="senha-gerada">{senha}</div>
+      <button type="button" className="btn" onClick={() => navigator.clipboard?.writeText(`E-mail: ${email}\nSenha provisória: ${senha}`).then(() => setCopiado(true))}>
+        {copiado ? "Copiado ✓" : "Copiar e-mail e senha"}
+      </button>
+    </div>
+  );
+}
+
+function NovoUsuarioModal({ perfis, aoFechar, aoSalvar }: { perfis: Perfil[]; aoFechar: () => void; aoSalvar: () => void }) {
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
-  const [senha, setSenha] = useState("");
+  const [telefone, setTelefone] = useState("");
   const [perfilId, setPerfilId] = useState(perfis.find((p) => p.nome === "Operador")?.id ?? perfis[0]?.id ?? "");
+  const [senha, setSenha] = useState(() => generatePassword());
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [resultado, setResultado] = useState<"criado" | "ja_tinha_conta" | null>(null);
   const perfil = perfis.find((p) => p.id === perfilId);
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     setSalvando(true);
     setErro("");
-    let falha: string | null = null;
-    if (modo === "existente") {
-      const { error } = await supabase.rpc("estoque_conceder_acesso", { p_email: email, p_nome: nome, p_perfil_id: perfilId });
-      if (error) falha = msgErro(error);
-    } else {
-      const { data, error } = await supabase.functions.invoke("estoque-usuarios", { body: { acao: "criar", nome, email, senha, perfil_id: perfilId } });
-      if (error) falha = (await lerErroFuncao(error)) ?? msgErro(error);
-      else if (data?.erro) falha = data.erro;
+    const { data, error } = await supabase.rpc("estoque_criar_usuario", {
+      p_email: email.trim().toLowerCase(), p_full_name: nome.trim(), p_perfil_id: perfilId, p_password: senha,
+    });
+    if (!error && telefone.trim() && data?.usuario_id) {
+      await supabase.from("estoque_usuarios").update({ phone: telefone.trim() }).eq("id", data.usuario_id);
     }
     setSalvando(false);
-    if (falha) return setErro(falha);
+    if (error) return setErro(msgErro(error));
+    setResultado(data?.status === "ja_tinha_conta" ? "ja_tinha_conta" : "criado");
     aoSalvar();
-    aoFechar();
+  }
+
+  if (resultado) {
+    return (
+      <Modal titulo="Usuário cadastrado" aoFechar={aoFechar}>
+        {resultado === "criado" ? <SenhaGerada email={email.trim().toLowerCase()} senha={senha} /> : (
+          <p>Este e-mail já tinha login nos outros sistemas da empresa. O acesso ao Estoque foi liberado e a pessoa entra com a <strong>mesma senha</strong> que já usa.</p>
+        )}
+        <div className="acoes"><button className="btn primario" onClick={aoFechar}>Concluir</button></div>
+      </Modal>
+    );
   }
 
   return (
-    <Modal titulo={modo === "novo" ? "Criar novo usuário" : "Liberar acesso a usuário existente"} aoFechar={aoFechar}>
+    <Modal titulo="Cadastrar usuário" aoFechar={aoFechar}>
       <form className="form" onSubmit={salvar}>
-        {modo === "existente" && <p className="ajuda">Para quem já tem login nos outros sistemas da empresa (mesmo banco de dados).</p>}
-        <label>Nome<input value={nome} onChange={(e) => setNome(e.target.value)} required={modo === "novo"} /></label>
+        <label>Nome completo<input value={nome} onChange={(e) => setNome(e.target.value)} required autoFocus /></label>
         <label>E-mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-        {modo === "novo" && <label>Senha inicial (mín. 8 caracteres)<input type="text" value={senha} onChange={(e) => setSenha(e.target.value)} minLength={8} required /></label>}
+        <label>Telefone<input type="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="opcional" /></label>
         <label>Perfil
           <select value={perfilId} onChange={(e) => setPerfilId(e.target.value)}>
             {perfis.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
@@ -159,42 +205,85 @@ function NovoAcessoModal({ modo, perfis, aoFechar, aoSalvar }: {
             Poderá: {perfil.permissoes.length ? PERMISSOES.filter((x) => perfil.permissoes.includes(x.chave)).map((x) => x.nome).join(", ") : "somente consultar"}.
           </p>
         )}
+        <label>Senha provisória
+          <div className="linha-senha">
+            <input value={senha} readOnly className="senha-mono" />
+            <button type="button" className="btn" title="Gerar outra" onClick={() => setSenha(generatePassword())}><RefreshCw size={16} /></button>
+          </div>
+        </label>
+        <p className="ajuda">Se o e-mail já tiver login nos outros sistemas da empresa, a senha dele continua a mesma.</p>
         {erro && <div className="erro">{erro}</div>}
         <div className="acoes">
           <button type="button" className="btn" onClick={aoFechar}>Cancelar</button>
-          <button className="btn primario" disabled={salvando}>{salvando ? "Salvando..." : "Salvar"}</button>
+          <button className="btn primario" disabled={salvando}>{salvando ? "Salvando..." : "Cadastrar"}</button>
         </div>
       </form>
     </Modal>
   );
 }
 
-function SenhaModal({ usuario, aoFechar }: { usuario: Acesso; aoFechar: () => void }) {
-  const [senha, setSenha] = useState("");
-  const [msg, setMsg] = useState("");
+function EditarUsuarioModal({ usuario, aoFechar, aoSalvar }: { usuario: Usuario; aoFechar: () => void; aoSalvar: () => void }) {
+  const [nome, setNome] = useState(usuario.full_name);
+  const [telefone, setTelefone] = useState(usuario.phone ?? "");
+  const [cidade, setCidade] = useState(usuario.city ?? "");
   const [erro, setErro] = useState("");
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     setErro("");
-    const { data, error } = await supabase.functions.invoke("estoque-usuarios", { body: { acao: "redefinir_senha", id: usuario.id, senha } });
-    if (error) return setErro((await lerErroFuncao(error)) ?? msgErro(error));
-    if (data?.erro) return setErro(data.erro);
-    setMsg("Senha alterada.");
+    const { error } = await supabase.from("estoque_usuarios")
+      .update({ full_name: nome.trim(), phone: telefone.trim() || null, city: cidade.trim() || null }).eq("id", usuario.id);
+    if (error) return setErro(msgErro(error));
+    aoSalvar();
+    aoFechar();
   }
 
   return (
-    <Modal titulo={`Redefinir senha - ${usuario.nome}`} aoFechar={aoFechar}>
+    <Modal titulo={`Editar ${nomeDe(usuario)}`} aoFechar={aoFechar}>
       <form className="form" onSubmit={salvar}>
-        <p className="ajuda">Atenção: o login é compartilhado com os outros sistemas da empresa; a nova senha vale para todos.</p>
-        <label>Nova senha<input type="text" minLength={8} value={senha} onChange={(e) => setSenha(e.target.value)} required /></label>
+        <label>E-mail<input value={usuario.email} disabled /></label>
+        <label>Nome completo<input value={nome} onChange={(e) => setNome(e.target.value)} required autoFocus /></label>
+        <label>Telefone<input type="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} /></label>
+        <label>Cidade<input value={cidade} onChange={(e) => setCidade(e.target.value)} /></label>
         {erro && <div className="erro">{erro}</div>}
-        {msg && <div className="sucesso">{msg}</div>}
         <div className="acoes">
-          <button type="button" className="btn" onClick={aoFechar}>Fechar</button>
+          <button type="button" className="btn" onClick={aoFechar}>Cancelar</button>
           <button className="btn primario">Salvar</button>
         </div>
       </form>
+    </Modal>
+  );
+}
+
+function SenhaModal({ usuario, aoFechar, aoSalvar }: { usuario: Usuario; aoFechar: () => void; aoSalvar: () => void }) {
+  const [senha] = useState(() => generatePassword());
+  const [feito, setFeito] = useState(false);
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  async function salvar() {
+    setErro("");
+    setSalvando(true);
+    const { error } = await supabase.rpc("estoque_redefinir_senha", { p_usuario_id: usuario.id, p_password: senha });
+    setSalvando(false);
+    if (error) return setErro(msgErro(error));
+    setFeito(true);
+    aoSalvar();
+  }
+
+  return (
+    <Modal titulo={`Senha provisória - ${nomeDe(usuario)}`} aoFechar={aoFechar}>
+      {feito ? <SenhaGerada email={usuario.email} senha={senha} /> : (
+        <div className="form">
+          <p>Gera uma nova senha provisória. No próximo acesso a pessoa vai precisar criar uma senha nova.</p>
+          <p className="ajuda">Atenção: o login pode ser compartilhado com os outros sistemas da empresa; a nova senha vale para todos.</p>
+          {erro && <div className="erro">{erro}</div>}
+        </div>
+      )}
+      <div className="acoes">
+        <button type="button" className="btn" onClick={aoFechar}>{feito ? "Concluir" : "Cancelar"}</button>
+        {!feito && <button className="btn primario" disabled={salvando} onClick={salvar}>{salvando ? "Gerando..." : "Gerar senha provisória"}</button>}
+      </div>
     </Modal>
   );
 }
@@ -203,7 +292,7 @@ function SenhaModal({ usuario, aoFechar }: { usuario: Acesso; aoFechar: () => vo
 // Perfis e permissões (matriz)
 // ---------------------------------------------------------------------------
 function AbaPerfis({ usuarios, perfis, recarregar, setErro }: {
-  usuarios: Acesso[]; perfis: Perfil[]; recarregar: () => void; setErro: (s: string) => void;
+  usuarios: Usuario[]; perfis: Perfil[]; recarregar: () => void; setErro: (s: string) => void;
 }) {
   const { perfil: meuPerfil } = useAuth();
   const [editar, setEditar] = useState<Perfil | "novo" | null>(null);
@@ -337,7 +426,7 @@ function PerfilModal({ perfil, perfis, aoFechar, aoSalvar }: {
 // ---------------------------------------------------------------------------
 // Quem acessa o quê
 // ---------------------------------------------------------------------------
-function AbaQuem({ usuarios }: { usuarios: Acesso[] }) {
+function AbaQuem({ usuarios }: { usuarios: Usuario[] }) {
   const ativos = useMemo(() => usuarios.filter((u) => u.ativo), [usuarios]);
   return (
     <div className="grade-quem">
@@ -353,7 +442,7 @@ function AbaQuem({ usuarios }: { usuarios: Acesso[] }) {
             <p className="ajuda">{perm.descricao}</p>
             {quem.length === 0 ? <p className="vazio">Ninguém</p> : (
               <ul className="chips">
-                {quem.map((u) => <li key={u.id} title={u.email ?? ""}>{u.nome} <small>· {u.perfil?.nome}</small></li>)}
+                {quem.map((u) => <li key={u.id} title={u.email}>{nomeDe(u)} <small>· {u.perfil?.nome}</small></li>)}
               </ul>
             )}
           </section>

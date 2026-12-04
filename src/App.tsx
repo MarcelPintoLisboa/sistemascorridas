@@ -5,7 +5,8 @@ import type { Permissao } from "./lib/permissoes";
 import { Layout } from "./components/Layout";
 import { ConfiguracaoAusente, ErroGeral } from "./components/ErroGeral";
 import { supabaseConfigurado } from "./lib/supabase";
-import { Login, SemAcesso } from "./pages/Login";
+import { Login } from "./pages/Login";
+import { ForcePasswordChange } from "./components/ForcePasswordChange";
 import { Dashboard } from "./pages/Dashboard";
 import { Materiais } from "./pages/Materiais";
 import { MaterialForm } from "./pages/MaterialForm";
@@ -24,10 +25,12 @@ function Exige({ permissao, children }: { permissao: Permissao; children: ReactN
 }
 
 function Rotas() {
-  const { session, perfil, carregando, sair } = useAuth();
+  const { session, usuario, carregando } = useAuth();
   if (carregando) return <div className="carregando">Carregando...</div>;
-  if (!session) return <Login />;
-  if (!perfil) return <SemAcesso sair={sair} />;
+  // sem sessão, ou conta ainda carregando/recusada (o aviso aparece no login)
+  if (!session || !usuario) return session ? <div className="carregando">Carregando...</div> : <Login />;
+  // 1º acesso com senha provisória
+  if (usuario.trocar_senha) return <ForcePasswordChange />;
 
   return (
     <Routes>

@@ -249,6 +249,21 @@ a.card-num:hover { text-decoration: none; transform: translateY(-1px); }
 .cartao.login { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: .95rem; padding: 2rem; border: none; border-radius: 20px; box-shadow: var(--sombra-forte); }
 .cartao.login h1 { margin: 0; font-size: 1.2rem; justify-content: center; color: var(--suave); font-weight: 600; letter-spacing: 0; }
 .logo-login { width: 100%; max-width: 280px; align-self: center; height: auto; }
+input.invalido { border-color: var(--perigo); }
+input.invalido:focus { box-shadow: 0 0 0 3px rgba(185, 28, 28, .15); }
+.erro-campo { color: var(--perigo); font-size: .82rem; font-weight: 500; }
+.link-esqueci { background: none; border: none; padding: 0; cursor: pointer; color: var(--cor); font-weight: 650; font-size: .875rem; align-self: flex-end; text-align: left; }
+.link-esqueci:hover { text-decoration: underline; }
+.link-esqueci.centro { align-self: center; color: var(--suave); }
+.aviso-login { display: flex; flex-direction: column; gap: .35rem; align-items: flex-start; padding: .7rem .85rem; border-radius: 12px; font-size: .9rem; border: 1px solid; }
+.aviso-login.erro { background: #fef2f2; color: var(--perigo); border-color: #fecaca; margin: 0; }
+.aviso-login.info { background: var(--cor-clara); color: var(--cor-esc); border-color: #c8d6f2; }
+.aviso-login.ok { background: var(--acento-claro); color: var(--acento-esc); border-color: #d9ecaa; }
+.aviso-login .link-esqueci { align-self: flex-start; }
+.icone-chave { width: 64px; height: 64px; border-radius: 20px; background: var(--cor-clara); color: var(--cor); display: grid; place-items: center; align-self: center; }
+.email-acesso { display: flex; flex-direction: column; gap: .15rem; background: #f6f8fc; border: 1px solid #e3e8f2; border-radius: 12px; padding: .7rem .85rem; }
+.email-acesso small { font-size: .7rem; font-weight: 800; letter-spacing: .08em; }
+.senha-gerada { font-family: ui-monospace, Consolas, monospace; font-size: 1.3rem; font-weight: 700; letter-spacing: .08em; background: var(--acento-claro); color: var(--cor-esc); padding: .6rem .9rem; border-radius: 10px; text-align: center; user-select: all; }
 
 /* ---------- Gráficos ---------- */
 .barras-h { position: relative; display: flex; flex-direction: column; gap: .55rem; }
@@ -315,3 +330,6 @@ a.card-num:hover { text-decoration: none; transform: translateY(-1px); }
 .grade-quem .cartao { margin: 0; }
 .chips { list-style: none; padding: 0; margin: .5rem 0 0; display: flex; flex-wrap: wrap; gap: .4rem; }
 .chips li { background: var(--cor-clara); color: var(--cor-esc); border-radius: 99px; padding: .25rem .7rem; font-size: .83rem; font-weight: 600; }
+.linha-senha { display: flex; gap: .5rem; }
+.linha-senha input { flex: 1; }
+.senha-mono { font-family: ui-monospace, Consolas, monospace; letter-spacing: .06em; font-weight: 600; }

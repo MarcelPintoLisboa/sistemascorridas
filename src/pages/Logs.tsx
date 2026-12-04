@@ -9,7 +9,7 @@ const TABELAS: Record<string, string> = {
   estoque_material_fotos: "Fotos",
   estoque_projetos: "Projetos",
   estoque_projeto_itens: "Demanda dos projetos",
-  estoque_controle_acesso: "Controle de acesso (usuários)",
+  estoque_usuarios: "Controle de acesso (usuários)",
   estoque_perfis: "Perfis de acesso",
   assistente: "Assistente IA",
   estoque_categorias: "Categorias",

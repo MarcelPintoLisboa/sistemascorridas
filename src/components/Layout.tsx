@@ -5,7 +5,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { Logo } from "./Logo";
 
 export function Layout() {
-  const { acesso, perfil, pode, sair } = useAuth();
+  const { usuario, perfil, isAdminGeral, pode, sair } = useAuth();
   const [aberto, setAberto] = useState(false);
 
   const itens = [
@@ -39,8 +39,8 @@ export function Layout() {
         </nav>
         <div className="usuario">
           <div>
-            <strong>{acesso?.nome}</strong>
-            <small>{perfil?.nome ?? ""}</small>
+            <strong>{usuario?.full_name || usuario?.email}</strong>
+            <small>{isAdminGeral ? "Administrador geral" : perfil?.nome ?? ""}</small>
           </div>
           <button className="btn-icone" onClick={sair} title="Sair"><LogOut size={18} /></button>
         </div>
