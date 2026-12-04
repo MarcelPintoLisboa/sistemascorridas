@@ -194,7 +194,6 @@ jobs:
           name: windows
           path: |
             release/*.exe
-            release/*.zip
 
   release:
     name: Publicar Release
