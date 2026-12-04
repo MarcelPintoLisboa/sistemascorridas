@@ -539,6 +539,9 @@ grant select, insert, update, delete on public.estoque_usuarios to authenticated
 drop function if exists public.estoque_conceder_acesso(text, text, uuid);
 drop function if exists public.estoque_conceder_acesso(text, text, text);
 drop trigger if exists estoque_perfis_garantir_gestor on public.estoque_perfis;
+-- A tabela antiga NÃO é apagada: ela tem chave estrangeira para auth.users e o Supabase
+-- não deixa o SQL Editor mexer em nada ligado a auth.users ("must be owner of table users").
+-- Ela fica arquivada com outro nome, sem acesso pelo app (os dados já foram copiados acima).
 do $$
 begin
   if to_regclass('public.estoque_controle_acesso') is not null then
@@ -546,7 +549,19 @@ begin
       alter publication supabase_realtime drop table public.estoque_controle_acesso;
     exception when others then null;
     end;
-    drop table public.estoque_controle_acesso;
+    drop trigger if exists estoque_controle_acesso_garantir_gestor on public.estoque_controle_acesso;
+    drop trigger if exists estoque_controle_acesso_auditoria on public.estoque_controle_acesso;
+    drop trigger if exists estoque_perfis_auditoria on public.estoque_controle_acesso;
+    drop policy if exists estoque_acesso_select on public.estoque_controle_acesso;
+    drop policy if exists estoque_acesso_insert on public.estoque_controle_acesso;
+    drop policy if exists estoque_acesso_update on public.estoque_controle_acesso;
+    drop policy if exists estoque_acesso_delete on public.estoque_controle_acesso;
+    alter table public.estoque_controle_acesso rename to estoque_controle_acesso_arquivo;
+  end if;
+  if to_regclass('public.estoque_controle_acesso_arquivo') is not null then
+    revoke all on public.estoque_controle_acesso_arquivo from anon, authenticated;
+    comment on table public.estoque_controle_acesso_arquivo is
+      'Arquivo do controle de acesso antigo (substituído por estoque_usuarios). Pode ser apagado pelo suporte do Supabase se quiser.';
   end if;
 end $$;
 drop function if exists public.estoque_fn_garantir_gestor_acesso();
