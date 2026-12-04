@@ -6,6 +6,7 @@ import { Layout } from "./components/Layout";
 import { ConfiguracaoAusente, ErroGeral } from "./components/ErroGeral";
 import { supabaseConfigurado } from "./lib/supabase";
 import { Login } from "./pages/Login";
+import { RecuperarSenha } from "./pages/RecuperarSenha";
 import { ForcePasswordChange } from "./components/ForcePasswordChange";
 import { Dashboard } from "./pages/Dashboard";
 import { Materiais } from "./pages/Materiais";
@@ -26,8 +27,10 @@ function Exige({ permissao, children }: { permissao: Permissao; children: ReactN
 }
 
 function Rotas() {
-  const { session, usuario, carregando } = useAuth();
+  const { session, usuario, carregando, recuperacao } = useAuth();
   if (carregando) return <div className="carregando">Carregando...</div>;
+  // "Esqueci minha senha": fica na tela do código até a senha nova ser salva
+  if (recuperacao !== null) return <RecuperarSenha />;
   // sem sessão, ou conta ainda carregando/recusada (o aviso aparece no login)
   if (!session || !usuario) return session ? <div className="carregando">Carregando...</div> : <Login />;
   // 1º acesso com senha provisória

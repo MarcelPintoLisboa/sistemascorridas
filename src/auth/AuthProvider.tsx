@@ -24,6 +24,10 @@ interface AuthCtx {
   /** aviso para a tela de login (conta desativada, sem acesso, e-mail não confirmado...) */
   authNotice: string | null;
   clearAuthNotice: () => void;
+  /** e-mail em recuperação de senha (tela de código); null = fora da recuperação */
+  recuperacao: string | null;
+  iniciarRecuperacao: (email: string) => void;
+  encerrarRecuperacao: () => void;
 }
 
 const Ctx = createContext<AuthCtx | null>(null);
@@ -61,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdminGeral, setIsAdminGeral] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [recuperacao, setRecuperacao] = useState<string | null>(null);
 
   /** Liga o cadastro de estoque_usuarios ao login e carrega o perfil (controle de acesso) */
   const loadAccount = useCallback(async (s: Session | null) => {
@@ -162,6 +167,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     authNotice,
     clearAuthNotice: () => setAuthNotice(null),
+    recuperacao,
+    iniciarRecuperacao: (email) => { setAuthNotice(null); setRecuperacao(email.trim().toLowerCase()); },
+    encerrarRecuperacao: () => setRecuperacao(null),
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

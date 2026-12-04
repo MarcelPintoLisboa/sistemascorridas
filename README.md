@@ -44,6 +44,7 @@ Os scripts só criam objetos `estoque_*`, o bucket `estoque-materiais` e políti
   - No primeiro acesso a pessoa é obrigada a criar a própria senha.
   - Se o e-mail já tiver login em outro sistema da empresa, o acesso é liberado com a mesma senha de sempre.
 - **Login**: validação por campo e aviso de "e-mail não encontrado" ou "senha incorreta". Depois de 3 tentativas erradas aparece "Esqueci minha senha" (link por e-mail).
+- **Esqueci minha senha** (por código): o app pede o e-mail, o Supabase manda o e-mail de recuperação e a pessoa digita o **código** no app e cria a senha nova. Para o código aparecer no e-mail, em *Authentication > Emails > Reset Password* acrescente ao modelo: `<p>Código para criar a senha nova no app: <strong>{{ .Token }}</strong></p>` (o link continua lá para os outros sistemas).
 - **Face ID / digital** (app Android e iPhone): liga e desliga em **Configurações**, por aparelho. O login fica guardado no Keychain/Keystore do celular e só é usado depois da biometria. No computador o acesso é sempre com e-mail e senha.
 - **Desativar** um usuário bloqueia o login no Estoque. **Excluir** apaga o cadastro e também o login, se ele foi criado só para o Estoque.
 

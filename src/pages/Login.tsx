@@ -26,7 +26,7 @@ function validar(email: string, senha: string) {
 }
 
 export function Login() {
-  const { signIn, authNotice, clearAuthNotice } = useAuth();
+  const { signIn, authNotice, clearAuthNotice, iniciarRecuperacao } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -124,8 +124,9 @@ Você entra sem digitar a senha. Ela fica guardada com segurança neste aparelho
         } else {
           tentativasErradas.current += 1;
           setSenhaErr("Senha incorreta.");
-          if (tentativasErradas.current >= 3) onForgot();
-          else setAviso({ tipo: "erro", texto: "Senha incorreta. Confira e tente de novo." });
+          setAviso(tentativasErradas.current >= 3
+            ? { tipo: "info", texto: "Senha incorreta. Não lembra a senha? Enviamos um código para o seu e-mail para você criar uma nova.", acao: { titulo: "Esqueci minha senha", onClick: onForgot } }
+            : { tipo: "erro", texto: "Senha incorreta. Confira e tente de novo." });
         }
       } else {
         setAviso({ tipo: "erro", texto: err.message });
@@ -135,14 +136,9 @@ Você entra sem digitar a senha. Ela fica guardada com segurança neste aparelho
     }
   }
 
-  // O link de recuperação por e-mail abre o endereço configurado no Supabase (compartilhado
-  // com outros sistemas), não este app. Por isso a senha nova é uma senha provisória gerada
-  // pelo administrador em Controle de acesso; no próximo acesso a pessoa cria a própria senha.
+  // Recuperação por código enviado por e-mail (tela RecuperarSenha)
   function onForgot() {
-    setAviso({
-      tipo: "info",
-      texto: "Esqueceu a senha? Peça ao administrador do Estoque uma senha provisória (Controle de acesso > ícone da chave). No próximo acesso você cria uma senha nova.",
-    });
+    iniciarRecuperacao(email);
   }
 
   return (
