@@ -1,0 +1,7 @@
+# Ambiente do agente. O assistente usa apenas ferramentas customizadas (executadas na
+# Edge Function do Supabase), então o container não precisa de acesso à internet.
+name: estoque-assistente-env
+config:
+  type: cloud
+  networking:
+    type: limited

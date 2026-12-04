@@ -1,0 +1,81 @@
+import { useEffect, useState } from "react";
+import { Modal } from "../components/Modal";
+import { msgErro, supabase } from "../lib/supabase";
+import type { Perfil, Projeto } from "../lib/types";
+
+export function ProjetoFormModal({ projeto, aoFechar, aoSalvar }: {
+  projeto?: Projeto;
+  aoFechar: () => void;
+  aoSalvar: (id: string) => void;
+}) {
+  const [f, setF] = useState({
+    nome: projeto?.nome ?? "",
+    codigo: projeto?.codigo ?? "",
+    local: projeto?.local ?? "",
+    data_evento: projeto?.data_evento ?? "",
+    data_saida: projeto?.data_saida ?? "",
+    data_retorno_prevista: projeto?.data_retorno_prevista ?? "",
+    responsavel_id: projeto?.responsavel_id ?? "",
+    descricao: projeto?.descricao ?? "",
+  });
+  const [perfis, setPerfis] = useState<Perfil[]>([]);
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => {
+    supabase.from("estoque_perfis").select("*").eq("ativo", true).order("nome").then(({ data }) => setPerfis((data as Perfil[]) ?? []));
+  }, []);
+
+  const set = (c: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    setF({ ...f, [c]: e.target.value });
+
+  async function salvar(e: React.FormEvent) {
+    e.preventDefault();
+    setSalvando(true);
+    setErro("");
+    const dados = {
+      nome: f.nome.trim(),
+      codigo: f.codigo.trim() || null,
+      local: f.local.trim() || null,
+      data_evento: f.data_evento || null,
+      data_saida: f.data_saida || null,
+      data_retorno_prevista: f.data_retorno_prevista || null,
+      responsavel_id: f.responsavel_id || null,
+      descricao: f.descricao.trim() || null,
+    };
+    const r = projeto
+      ? await supabase.from("estoque_projetos").update(dados).eq("id", projeto.id).select("id").single()
+      : await supabase.from("estoque_projetos").insert(dados).select("id").single();
+    setSalvando(false);
+    if (r.error) return setErro(msgErro(r.error));
+    aoSalvar(r.data.id);
+    aoFechar();
+  }
+
+  return (
+    <Modal titulo={projeto ? "Editar projeto" : "Novo projeto"} aoFechar={aoFechar} largura={640}>
+      <form className="form" onSubmit={salvar}>
+        <div className="grade-form">
+          <label className="col-2">Nome da corrida / projeto *<input value={f.nome} onChange={set("nome")} required autoFocus /></label>
+          <label>Código<input value={f.codigo} onChange={set("codigo")} /></label>
+          <label>Local<input value={f.local} onChange={set("local")} /></label>
+          <label>Data do evento<input type="date" value={f.data_evento} onChange={set("data_evento")} /></label>
+          <label>Saída do material<input type="date" value={f.data_saida} onChange={set("data_saida")} /></label>
+          <label>Retorno previsto<input type="date" value={f.data_retorno_prevista} onChange={set("data_retorno_prevista")} /></label>
+          <label>Responsável
+            <select value={f.responsavel_id} onChange={set("responsavel_id")}>
+              <option value="">-</option>
+              {perfis.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+            </select>
+          </label>
+          <label className="col-2">Descrição<textarea rows={3} value={f.descricao} onChange={set("descricao")} /></label>
+        </div>
+        {erro && <div className="erro">{erro}</div>}
+        <div className="acoes">
+          <button type="button" className="btn" onClick={aoFechar}>Cancelar</button>
+          <button className="btn primario" disabled={salvando}>{salvando ? "Salvando..." : "Salvar"}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

@@ -1,0 +1,124 @@
+# Estoque Corridas
+
+Controle de entradas e saídas de equipamentos por **projeto** (cada corrida).
+Uma única base de código React + TypeScript roda como:
+
+- **Desktop** (Windows/macOS/Linux) via Electron
+- **Android e iOS** via Capacitor
+- **Navegador** (PWA)
+
+Backend: **Supabase** (o mesmo banco dos outros sistemas). Todas as tabelas, views e funções usam o prefixo `estoque_`.
+
+## Funcionalidades
+
+- **Login e controle de acesso** por papel (validado no banco via RLS, não só na tela):
+  | Papel | Pode |
+  |---|---|
+  | admin | tudo + usuários + logs de auditoria |
+  | gestor | cadastrar materiais/projetos/demandas, entradas, baixas, ajustes |
+  | operador | registrar saída, retorno e perda nos projetos |
+  | consulta | somente visualizar |
+- **Cadastro de materiais com fotos** (câmera do celular ou galeria; compressão automática; bucket privado).
+- **Projetos (corridas)** com demanda de materiais. Ao adicionar um material, o sistema mostra quanto fica **livre** no estoque.
+- **Saída / retorno / perda** item a item ou em lote ("Enviar tudo" / "Retornar tudo"). Os saldos são atualizados de forma atômica no banco e **aparecem ao vivo** em todas as telas abertas (Supabase Realtime).
+- Saldos por material: total, no estoque, em uso, reservado, livre.
+- Não é possível finalizar um projeto com material pendente de retorno.
+- **Movimentações**: quem, quando, quanto, qual projeto, e o saldo depois de cada uma (com exportação CSV).
+- **Logs de auditoria**: toda criação, alteração e exclusão, além de logins, criação de usuários e perguntas ao assistente.
+- **Assistente IA (Claude)**: perguntas em linguagem natural sobre estoque, projetos e movimentações. Somente leitura, e respeita o perfil de quem pergunta.
+
+## 1. Banco de dados (Supabase)
+
+No **SQL Editor** do projeto `gchvpknsxvxozbfmsplf`, rode em ordem:
+
+1. `supabase/migrations/20261204000000_estoque_inicial.sql`
+2. `supabase/migrations/20261204000100_estoque_assistente.sql`
+
+Os scripts só criam objetos `estoque_*`, o bucket `estoque-materiais` e políticas próprias. Não alteram tabelas dos outros sistemas.
+
+Depois, crie o **primeiro administrador** (use um e-mail que já exista no Auth):
+
+```sql
+insert into public.estoque_perfis (id, nome, email, papel)
+select id, 'Seu Nome', email, 'admin' from auth.users
+ where lower(email) = lower('seu-email@empresa.com')
+on conflict (id) do update set papel = 'admin', ativo = true;
+```
+
+Os demais usuários são liberados pela tela **Usuários**:
+- "Liberar usuário existente" para quem já usa os outros sistemas;
+- "Criar novo usuário", que precisa da Edge Function abaixo.
+
+## 2. Edge Functions
+
+```sh
+supabase functions deploy estoque-usuarios   --project-ref gchvpknsxvxozbfmsplf
+supabase functions deploy estoque-assistente --project-ref gchvpknsxvxozbfmsplf
+```
+
+## 3. Assistente IA (Claude Managed Agents)
+
+O agente (modelo, instruções e ferramentas) está em `claude/agents/assistente-estoque.md` e o ambiente em `claude/environments/estoque-assistente.yaml`. O loop do agente roda na Anthropic. As ferramentas (consultas ao estoque) rodam na Edge Function `estoque-assistente` com o token do usuário logado.
+
+```sh
+cd claude
+ant auth login                      # ou defina ANTHROPIC_API_KEY
+ant apply --dry-run agents/assistente-estoque.md environments/estoque-assistente.yaml
+ant apply agents/assistente-estoque.md environments/estoque-assistente.yaml
+# os IDs criados ficam em claude/claude-lock.json (commite esse arquivo)
+
+supabase secrets set --project-ref gchvpknsxvxozbfmsplf \
+  ANTHROPIC_API_KEY=sk-ant-... \
+  ESTOQUE_ASSISTENTE_AGENT_ID=agent_... \
+  ESTOQUE_ASSISTENTE_ENVIRONMENT_ID=env_...
+```
+
+Para mudar o comportamento do assistente, edite o `.md` e rode `ant apply` de novo (gera nova versão do agente).
+
+Observações:
+- Managed Agents está em **beta**.
+- Cobra o tempo de sessão além dos tokens.
+- Guarda o histórico das conversas na Anthropic até que sejam apagadas.
+
+## 4. App
+
+```sh
+cp .env.example .env    # preencha VITE_SUPABASE_ANON_KEY (Project Settings > API)
+npm install
+npm run dev             # navegador: http://localhost:5173
+npm run desktop         # abre no Electron
+npm run desktop:dist    # gera instalador em release/
+```
+
+Android / iOS (iOS exige macOS + Xcode):
+
+```sh
+npx cap add android     # uma vez
+npx cap add ios         # uma vez
+npm run android         # build + sync + abre o Android Studio
+npm run ios             # build + sync + abre o Xcode
+```
+
+Para tirar fotos no celular, adicione as permissões de câmera:
+- **Android**: `CAMERA` no `AndroidManifest.xml`;
+- **iOS**: `NSCameraUsageDescription` e `NSPhotoLibraryUsageDescription` no `Info.plist`.
+
+## Identidade visual
+
+- **Logo**: salve como `public/logo.png`. Ela aparece no login, no menu e como ícone.
+- **Cores**: o bloco `TEMA` no topo de `src/styles.css` (`--cor`, `--cor-esc`, `--cor-clara`, `--lateral`).
+
+## Estrutura
+
+```
+src/
+  auth/AuthProvider.tsx     sessão, perfil e permissões
+  lib/                      supabase, tipos, realtime, fotos, formatação
+  components/               layout, modais, badges
+  pages/                    telas
+supabase/migrations/        SQL (tabelas estoque_*, RLS, funções, views, storage)
+supabase/functions/         estoque-usuarios, estoque-assistente
+claude/                     definição do agente Claude (ant apply)
+electron/main.cjs           app desktop
+capacitor.config.ts         app Android/iOS
+```

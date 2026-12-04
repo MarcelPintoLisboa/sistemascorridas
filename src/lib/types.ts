@@ -1,0 +1,114 @@
+export type Papel = "admin" | "gestor" | "operador" | "consulta";
+export type StatusProjeto = "planejamento" | "em_andamento" | "finalizado" | "cancelado";
+export type TipoMov = "entrada" | "saida" | "retorno" | "perda" | "baixa" | "ajuste";
+
+export interface Perfil {
+  id: string;
+  nome: string;
+  email: string | null;
+  papel: Papel;
+  ativo: boolean;
+  created_at: string;
+}
+
+export interface Categoria {
+  id: string;
+  nome: string;
+}
+
+export interface Material {
+  id: string;
+  codigo: string | null;
+  nome: string;
+  descricao: string | null;
+  categoria_id: string | null;
+  unidade: string;
+  quantidade_total: number;
+  quantidade_disponivel: number;
+  estoque_minimo: number;
+  localizacao: string | null;
+  valor_unitario: number | null;
+  ativo: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MaterialVw extends Material {
+  categoria_nome: string | null;
+  quantidade_em_uso: number;
+  quantidade_reservada: number;
+  quantidade_livre: number;
+  foto_principal: string | null;
+}
+
+export interface Foto {
+  id: string;
+  material_id: string;
+  caminho: string;
+  principal: boolean;
+  ordem: number;
+}
+
+export interface Projeto {
+  id: string;
+  codigo: string | null;
+  nome: string;
+  descricao: string | null;
+  local: string | null;
+  data_evento: string | null;
+  data_saida: string | null;
+  data_retorno_prevista: string | null;
+  responsavel_id: string | null;
+  status: StatusProjeto;
+  created_at: string;
+}
+
+export interface ProjetoVw extends Projeto {
+  responsavel_nome: string | null;
+  total_itens: number;
+  total_solicitado: number;
+  total_enviado: number;
+  total_devolvido: number;
+  total_perdido: number;
+  total_pendente_retorno: number;
+  total_a_enviar: number;
+}
+
+export interface ProjetoItem {
+  id: string;
+  projeto_id: string;
+  material_id: string;
+  quantidade_solicitada: number;
+  quantidade_enviada: number;
+  quantidade_devolvida: number;
+  quantidade_perdida: number;
+  observacao: string | null;
+}
+
+export interface Movimentacao {
+  id: string;
+  tipo: TipoMov;
+  material_id: string;
+  projeto_id: string | null;
+  quantidade: number;
+  saldo_disponivel_apos: number | null;
+  saldo_total_apos: number | null;
+  observacao: string | null;
+  usuario_id: string;
+  usuario_nome: string | null;
+  created_at: string;
+  material?: { nome: string; unidade: string; codigo: string | null } | null;
+  projeto?: { nome: string; codigo: string | null } | null;
+}
+
+export interface LogAuditoria {
+  id: number;
+  tabela: string;
+  operacao: string;
+  registro_id: string | null;
+  dados_antigos: Record<string, unknown> | null;
+  dados_novos: Record<string, unknown> | null;
+  usuario_id: string | null;
+  usuario_email: string | null;
+  created_at: string;
+}

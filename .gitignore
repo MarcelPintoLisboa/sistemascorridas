@@ -1,0 +1,9 @@
+node_modules
+dist
+release
+.env
+.env.local
+*.log
+android/app/build
+ios/App/Pods
+.DS_Store
