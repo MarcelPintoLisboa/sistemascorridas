@@ -7,3 +7,4 @@ release
 android/app/build
 ios/App/Pods
 .DS_Store
+supabase/.temp
