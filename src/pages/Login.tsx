@@ -24,7 +24,7 @@ export function Login() {
     <div className="tela-login">
       <form className="cartao login" onSubmit={entrar}>
         <Logo className="logo-login" />
-        <h1>Estoque Corridas</h1>
+        <h1>Controle de Estoque</h1>
         <p className="ajuda">Controle de entradas e saídas de equipamentos</p>
         <label>E-mail<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label>Senha<input type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} required /></label>

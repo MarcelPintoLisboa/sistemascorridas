@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 92" role="img" aria-label="Corpore Sano Esportes">
+  <!-- Logotipo provisório em texto. Substitua salvando a imagem oficial em public/logo.png -->
+  <text x="0" y="48" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="46" letter-spacing="1">
+    <tspan fill="#17469e">CORPORE </tspan><tspan fill="#a4cd39">SANO</tspan>
+  </text>
+  <g fill="#17469e">
+    <rect x="150" y="66" width="70" height="3" rx="1.5"/>
+    <rect x="165" y="74" width="55" height="3" rx="1.5"/>
+    <rect x="180" y="82" width="40" height="3" rx="1.5"/>
+    <text x="226" y="88" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-style="italic" font-size="28" letter-spacing="2">ESPORTES</text>
+  </g>
+</svg>

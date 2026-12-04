@@ -138,7 +138,7 @@ export function MaterialForm() {
           <label>Unidade<input value={f.unidade} onChange={set("unidade")} placeholder="un, m, kg, par..." /></label>
           <label>Estoque mínimo<input type="number" min={0} value={f.estoque_minimo} onChange={set("estoque_minimo")} /></label>
           <label>Localização no depósito<input value={f.localizacao} onChange={set("localizacao")} placeholder="Ex.: Galpão A, prateleira 3" /></label>
-          <label>Valor unitário (R$)<input inputMode="decimal" value={f.valor_unitario} onChange={set("valor_unitario")} /></label>
+          <label>Preço unitário (R$)<input inputMode="decimal" value={f.valor_unitario} onChange={set("valor_unitario")} placeholder="Custo de reposição, ex.: 1250,00" /></label>
           {!editando && (
             <label>Quantidade inicial em estoque<input type="number" min={0} value={qtdInicial} onChange={(e) => setQtdInicial(e.target.value)} /></label>
           )}

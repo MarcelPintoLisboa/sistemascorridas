@@ -7,7 +7,7 @@ function criarJanela() {
     height: 860,
     minWidth: 900,
     minHeight: 600,
-    title: "Estoque Corridas",
+    title: "Estoque - Corpore Sano Esportes",
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
 

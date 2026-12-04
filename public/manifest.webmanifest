@@ -1,8 +1,8 @@
 {
-  "name": "Estoque Corridas",
+  "name": "Estoque Corpore Sano",
   "short_name": "Estoque",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f4f6f8",
-  "theme_color": "#0f766e"
+  "theme_color": "#17469e"
 }

@@ -6,6 +6,7 @@ import { useRealtime } from "../lib/realtime";
 import { useFotoUrls } from "../lib/fotos";
 import { useAuth } from "../auth/AuthProvider";
 import { FotoMaterial } from "../components/FotoMaterial";
+import { fmtMoeda } from "../lib/format";
 import type { Categoria, MaterialVw } from "../lib/types";
 
 export function Materiais() {
@@ -37,6 +38,7 @@ export function Materiais() {
   }, [lista, busca, cat, inativos]);
 
   const urls = useFotoUrls(filtrada.map((m) => m.foto_principal));
+  const valorFiltrado = filtrada.reduce((s, m) => s + Number(m.valor_total), 0);
 
   return (
     <div>
@@ -62,7 +64,7 @@ export function Materiais() {
             <tr>
               <th></th><th>Material</th><th>Categoria</th>
               <th className="num">Total</th><th className="num">No estoque</th><th className="num">Em uso</th>
-              <th className="num">Reservado</th><th className="num">Livre</th>
+              <th className="num">Reservado</th><th className="num">Livre</th><th className="num">Preço</th><th className="num">Valor total</th>
             </tr>
           </thead>
           <tbody>
@@ -76,12 +78,15 @@ export function Materiais() {
                 <td className="num">{m.quantidade_em_uso}</td>
                 <td className="num">{m.quantidade_reservada}</td>
                 <td className={`num ${m.quantidade_livre < 0 ? "txt-alerta" : ""}`}>{m.quantidade_livre}</td>
+                <td className="num">{m.valor_unitario == null ? <small>sem preço</small> : fmtMoeda(m.valor_unitario)}</td>
+                <td className="num">{fmtMoeda(Number(m.valor_total))}</td>
               </tr>
             ))}
-            {filtrada.length === 0 && <tr><td colSpan={8} className="vazio">Nenhum material encontrado.</td></tr>}
+            {filtrada.length === 0 && <tr><td colSpan={10} className="vazio">Nenhum material encontrado.</td></tr>}
           </tbody>
         </table>
       </div>
+      <p className="ajuda"><b>Valor total dos materiais listados: {fmtMoeda(valorFiltrado)}</b></p>
       <p className="ajuda">
         <b>No estoque</b>: fisicamente no depósito · <b>Em uso</b>: está em projetos · <b>Reservado</b>: demandado por projetos ativos e ainda não enviado · <b>Livre</b>: no estoque menos reservado.
       </p>

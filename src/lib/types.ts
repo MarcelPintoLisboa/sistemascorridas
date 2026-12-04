@@ -39,6 +39,9 @@ export interface MaterialVw extends Material {
   quantidade_reservada: number;
   quantidade_livre: number;
   foto_principal: string | null;
+  valor_total: number;
+  valor_em_estoque: number;
+  valor_em_uso: number;
 }
 
 export interface Foto {
@@ -72,6 +75,10 @@ export interface ProjetoVw extends Projeto {
   total_perdido: number;
   total_pendente_retorno: number;
   total_a_enviar: number;
+  valor_solicitado: number;
+  valor_enviado: number;
+  valor_pendente_retorno: number;
+  valor_perdido: number;
 }
 
 export interface ProjetoItem {
@@ -111,4 +118,22 @@ export interface LogAuditoria {
   usuario_id: string | null;
   usuario_email: string | null;
   created_at: string;
+}
+
+export interface MovimentacaoVw {
+  id: string;
+  tipo: TipoMov;
+  material_id: string;
+  projeto_id: string | null;
+  quantidade: number;
+  valor_unitario: number | null;
+  valor_total: number;
+  usuario_nome: string | null;
+  observacao: string | null;
+  created_at: string;
+  material_nome: string;
+  material_codigo: string | null;
+  unidade: string;
+  categoria_nome: string | null;
+  projeto_nome: string | null;
 }

@@ -77,7 +77,12 @@ export function MaterialDetalhe() {
             <div><span>Livre p/ novos projetos</span><strong className={m.quantidade_livre < 0 ? "txt-alerta" : ""}>{m.quantidade_livre}</strong></div>
             <div><span>Mínimo</span><strong>{m.estoque_minimo}</strong></div>
           </div>
-          <p className="ajuda">Unidade: {m.unidade} · Valor unitário: {fmtMoeda(m.valor_unitario)}</p>
+          <div className="saldos valores">
+            <div><span>Preço unitário</span><strong>{m.valor_unitario == null ? "-" : fmtMoeda(m.valor_unitario)}</strong></div>
+            <div><span>Valor total</span><strong>{fmtMoeda(Number(m.valor_total))}</strong></div>
+            <div><span>Valor em uso</span><strong>{fmtMoeda(Number(m.valor_em_uso))}</strong></div>
+          </div>
+          <p className="ajuda">Unidade: {m.unidade}{m.valor_unitario == null && " · cadastre o preço para entrar nos relatórios financeiros"}</p>
           {m.descricao && <p>{m.descricao}</p>}
           {pode("estoque:ajustar") && (
             <div className="acoes esquerda">

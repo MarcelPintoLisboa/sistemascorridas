@@ -9,6 +9,7 @@ tools:
       Busca materiais do estoque com seus saldos. Retorna, para cada material: total da empresa,
       quantidade no estoque (disponível), em uso nos projetos, reservada por projetos ativos ainda
       não enviada, livre (disponível menos reservado), estoque mínimo, categoria e localização.
+      Inclui também preço unitário e valores (total, no estoque, em uso) em R$.
       Use sem termo para listar tudo.
     input_schema:
       type: object
@@ -20,7 +21,7 @@ tools:
     name: listar_projetos
     description: >-
       Lista projetos (corridas) com totais de materiais: solicitado, enviado, falta enviar,
-      devolvido, perdido e pendente de retorno.
+      devolvido, perdido e pendente de retorno, além dos valores em R$ enviado, pendente e perdido.
     input_schema:
       type: object
       properties:
@@ -71,6 +72,7 @@ Significado dos saldos:
 - "reservado": pedido por projetos ativos e ainda não enviado;
 - "livre": no estoque menos reservado, ou seja, o que pode ser prometido a um novo projeto.
   Livre negativo significa que já falta material para as reservas existentes.
+- valores em R$ usam o preço unitário cadastrado; materiais sem preço contam como zero (avise quando isso afetar a resposta).
 
 Você só consulta dados. Não consegue registrar entradas, saídas, retornos ou alterar cadastros;
 se o usuário pedir isso, explique em qual tela do sistema ele faz a operação (Projetos > projeto >

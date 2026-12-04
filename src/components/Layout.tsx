@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { Boxes, ClipboardList, History, LayoutDashboard, LogOut, Menu, MessageSquare, ScrollText, Users, X } from "lucide-react";
+import { BarChart3, Boxes, ClipboardList, History, LayoutDashboard, LogOut, Menu, MessageSquare, ScrollText, Users, X } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 import { NOME_PAPEL } from "../lib/format";
 import { Logo } from "./Logo";
@@ -14,6 +14,7 @@ export function Layout() {
     { para: "/projetos", rotulo: "Projetos", icone: ClipboardList },
     { para: "/materiais", rotulo: "Materiais", icone: Boxes },
     { para: "/movimentacoes", rotulo: "Movimentações", icone: History },
+    { para: "/relatorios", rotulo: "Relatórios", icone: BarChart3 },
     { para: "/assistente", rotulo: "Assistente IA", icone: MessageSquare },
     ...(pode("admin")
       ? [
@@ -27,11 +28,11 @@ export function Layout() {
     <div className="app">
       <header className="topo-mobile">
         <button className="btn-icone" onClick={() => setAberto(true)} aria-label="Menu"><Menu /></button>
-        <strong>Estoque Corridas</strong>
+        <Logo className="logo-mobile" />
       </header>
       <aside className={`lateral ${aberto ? "aberta" : ""}`}>
         <div className="marca">
-          <span><Logo className="logo" /> Estoque Corridas</span>
+          <Logo className="logo" />
           <button className="btn-icone so-mobile" onClick={() => setAberto(false)} aria-label="Fechar"><X /></button>
         </div>
         <nav>

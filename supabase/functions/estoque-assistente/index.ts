@@ -36,7 +36,7 @@ const limiteDe = (v: unknown, padrao: number) => Math.min(Math.max(Number(v) || 
 
 async function buscarMateriais(db: SupabaseClient, e: Entrada) {
   let q = db.from("estoque_vw_materiais")
-    .select("id,codigo,nome,categoria_nome,unidade,quantidade_total,quantidade_disponivel,quantidade_em_uso,quantidade_reservada,quantidade_livre,estoque_minimo,localizacao")
+    .select("id,codigo,nome,categoria_nome,unidade,quantidade_total,quantidade_disponivel,quantidade_em_uso,quantidade_reservada,quantidade_livre,estoque_minimo,localizacao,valor_unitario,valor_total,valor_em_estoque,valor_em_uso")
     .eq("ativo", true).order("nome").limit(limiteDe(e.limite, 50));
   const t = limpar(e.termo);
   if (t) q = q.or(`nome.ilike.%${t}%,codigo.ilike.%${t}%`);
@@ -51,7 +51,7 @@ async function buscarMateriais(db: SupabaseClient, e: Entrada) {
 
 async function listarProjetos(db: SupabaseClient, e: Entrada) {
   let q = db.from("estoque_vw_projetos")
-    .select("id,codigo,nome,local,data_evento,data_saida,data_retorno_prevista,status,responsavel_nome,total_itens,total_solicitado,total_enviado,total_a_enviar,total_devolvido,total_perdido,total_pendente_retorno")
+    .select("id,codigo,nome,local,data_evento,data_saida,data_retorno_prevista,status,responsavel_nome,total_itens,total_solicitado,total_enviado,total_a_enviar,total_devolvido,total_perdido,total_pendente_retorno,valor_enviado,valor_pendente_retorno,valor_perdido")
     .order("data_evento", { ascending: false }).limit(100);
   const status = String(e.status ?? "ativos");
   if (status === "ativos") q = q.in("status", ["planejamento", "em_andamento"]);
