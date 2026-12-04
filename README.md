@@ -111,7 +111,7 @@ O workflow `.github/workflows/build.yml` gera o APK Android, o IPA iOS (não ass
 ## Identidade visual
 
 - **Logo**: salve como `public/logo.png`. Ela aparece no login, no menu e como ícone.
-- **Ícone do app** (Windows, Android, iOS): `assets/icon.svg`. Os PNGs em `assets/`, `build/icon.png` e `public/icon.png` são gerados a partir dele; o workflow aplica no Android/iOS com `@capacitor/assets`.
+- **Ícone do app** (APK, IPA e Windows): salve o logo oficial em `public/logo.png` e rode `npm run icones`. Ele gera `build/icon.png` (Windows), `public/icon.png` e os arquivos de `assets/` (o workflow aplica no Android/iOS com `@capacitor/assets`). Sem o logo, usa o ícone provisório `assets/icon.svg`.
 - **Cores**: o bloco `TEMA` no topo de `src/styles.css` (`--cor`, `--cor-esc`, `--cor-clara`, `--lateral`).
 
 ## Estrutura
