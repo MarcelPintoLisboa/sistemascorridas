@@ -1,4 +1,4 @@
-import type { Papel, StatusProjeto, TipoMov } from "./types";
+import type { StatusProjeto, TipoMov } from "./types";
 
 export const fmtData = (d: string | null | undefined) =>
   d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "-";
@@ -25,11 +25,4 @@ export const NOME_TIPO: Record<TipoMov, string> = {
   perda: "Perda",
   baixa: "Baixa",
   ajuste: "Ajuste",
-};
-
-export const NOME_PAPEL: Record<Papel, string> = {
-  admin: "Administrador",
-  gestor: "Gestor",
-  operador: "Operador",
-  consulta: "Consulta",
 };

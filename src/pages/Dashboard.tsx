@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
+import { useAuth } from "../auth/AuthProvider";
 import { useRealtime } from "../lib/realtime";
 import { fmtData, fmtDataHora, fmtMoeda, fmtNum } from "../lib/format";
 import { StatusBadge, TipoBadge } from "../components/Badges";
 import type { MaterialVw, Movimentacao, ProjetoVw } from "../lib/types";
 
 export function Dashboard() {
+  const { pode } = useAuth();
   const [materiais, setMateriais] = useState<MaterialVw[]>([]);
   const [projetos, setProjetos] = useState<ProjetoVw[]>([]);
   const [movs, setMovs] = useState<Movimentacao[]>([]);
@@ -35,7 +37,7 @@ export function Dashboard() {
     <div>
       <h1>Painel</h1>
       <div className="cards">
-        <Link to="/relatorios" className="card-num destaque"><span>Valor do estoque</span><strong>{fmtMoeda(materiais.reduce((s, m) => s + Number(m.valor_total), 0))}</strong><small>ver relatórios →</small></Link>
+        {pode("relatorios:ver") && <Link to="/relatorios" className="card-num destaque"><span>Valor do estoque</span><strong>{fmtMoeda(materiais.reduce((s, m) => s + Number(m.valor_total), 0))}</strong><small>ver relatórios →</small></Link>}
         <div className="card-num"><span>Materiais cadastrados</span><strong>{fmtNum(materiais.length)}</strong></div>
         <div className="card-num"><span>Projetos ativos</span><strong>{fmtNum(projetos.length)}</strong></div>
         <div className="card-num"><span>Unidades em uso (fora)</span><strong>{fmtNum(emUso)}</strong></div>

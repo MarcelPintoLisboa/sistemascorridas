@@ -117,7 +117,7 @@ export function ProjetoDetalhe() {
             {p.status === "em_andamento" && <button className="btn primario" onClick={() => mudarStatus("finalizado")}>Finalizar</button>}
             {aberto && <button className="btn" onClick={() => mudarStatus("cancelado")}>Cancelar projeto</button>}
             {!aberto && <button className="btn" onClick={() => mudarStatus("em_andamento")}>Reabrir</button>}
-            {pode("admin") && p.total_enviado === 0 && <button className="btn perigo" onClick={excluirProjeto}><Trash2 size={16} /></button>}
+            {pode("projetos:excluir") && p.total_enviado === 0 && <button className="btn perigo" onClick={excluirProjeto}><Trash2 size={16} /></button>}
           </div>
         )}
       </div>

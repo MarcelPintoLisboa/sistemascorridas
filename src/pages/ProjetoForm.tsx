@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Modal } from "../components/Modal";
 import { msgErro, supabase } from "../lib/supabase";
-import type { Perfil, Projeto } from "../lib/types";
+import type { Acesso, Projeto } from "../lib/types";
 
 export function ProjetoFormModal({ projeto, aoFechar, aoSalvar }: {
   projeto?: Projeto;
@@ -18,12 +18,12 @@ export function ProjetoFormModal({ projeto, aoFechar, aoSalvar }: {
     responsavel_id: projeto?.responsavel_id ?? "",
     descricao: projeto?.descricao ?? "",
   });
-  const [perfis, setPerfis] = useState<Perfil[]>([]);
+  const [perfis, setPerfis] = useState<Acesso[]>([]);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
-    supabase.from("estoque_perfis").select("*").eq("ativo", true).order("nome").then(({ data }) => setPerfis((data as Perfil[]) ?? []));
+    supabase.from("estoque_controle_acesso").select("*").eq("ativo", true).order("nome").then(({ data }) => setPerfis((data as Acesso[]) ?? []));
   }, []);
 
   const set = (c: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>

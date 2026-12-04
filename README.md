@@ -11,13 +11,11 @@ Backend: **Supabase** (o mesmo banco dos outros sistemas). Todas as tabelas, vie
 
 ## Funcionalidades
 
-- **Login e controle de acesso** por papel (validado no banco via RLS, não só na tela):
-  | Papel | Pode |
-  |---|---|
-  | admin | tudo + usuários + logs de auditoria |
-  | gestor | cadastrar materiais/projetos/demandas, entradas, baixas, ajustes |
-  | operador | registrar saída, retorno e perda nos projetos |
-  | consulta | somente visualizar |
+- **Login e controle de acesso** (validado no banco via RLS, não só na tela):
+  - `estoque_controle_acesso`: quem tem acesso e com qual perfil.
+  - `estoque_perfis`: os perfis e as permissões de cada um, editáveis na tela **Controle de acesso** (matriz de permissões e aba "Quem acessa o quê").
+  - Perfis iniciais: Administrador (tudo), Gestor, Operador e Consulta.
+  - **Relatórios e indicadores**: só o perfil Administrador, por padrão.
 - **Cadastro de materiais com fotos** (câmera do celular ou galeria; compressão automática; bucket privado).
 - **Projetos (corridas)** com demanda de materiais. Ao adicionar um material, o sistema mostra quanto fica **livre** no estoque.
 - **Saída / retorno / perda** item a item ou em lote ("Enviar tudo" / "Retornar tudo"). Os saldos são atualizados de forma atômica no banco e **aparecem ao vivo** em todas as telas abertas (Supabase Realtime).
@@ -33,19 +31,22 @@ No **SQL Editor** do projeto `gchvpknsxvxozbfmsplf`, rode em ordem:
 
 1. `supabase/migrations/20261204000000_estoque_inicial.sql`
 2. `supabase/migrations/20261204000100_estoque_assistente.sql`
+3. `supabase/migrations/20261204000200_estoque_valores_relatorios.sql`
+4. `supabase/migrations/20261204000300_estoque_controle_acesso.sql`
 
 Os scripts só criam objetos `estoque_*`, o bucket `estoque-materiais` e políticas próprias. Não alteram tabelas dos outros sistemas.
 
 Depois, crie o **primeiro administrador** (use um e-mail que já exista no Auth):
 
 ```sql
-insert into public.estoque_perfis (id, nome, email, papel)
-select id, 'Seu Nome', email, 'admin' from auth.users
- where lower(email) = lower('seu-email@empresa.com')
-on conflict (id) do update set papel = 'admin', ativo = true;
+insert into public.estoque_controle_acesso (id, nome, email, perfil_id)
+select u.id, 'Seu Nome', u.email, p.id
+  from auth.users u, public.estoque_perfis p
+ where lower(u.email) = lower('seu-email@empresa.com') and p.nome = 'Administrador'
+on conflict (id) do update set perfil_id = excluded.perfil_id, ativo = true;
 ```
 
-Os demais usuários são liberados pela tela **Usuários**:
+Os demais usuários são liberados pela tela **Controle de acesso**:
 - "Liberar usuário existente" para quem já usa os outros sistemas;
 - "Criar novo usuário", que precisa da Edge Function abaixo.
 
@@ -102,6 +103,15 @@ npm run ios             # build + sync + abre o Xcode
 Para tirar fotos no celular, adicione as permissões de câmera:
 - **Android**: `CAMERA` no `AndroidManifest.xml`;
 - **iOS**: `NSCameraUsageDescription` e `NSPhotoLibraryUsageDescription` no `Info.plist`.
+
+## Instaladores (GitHub Actions)
+
+O workflow `.github/workflows/build.yml` gera o APK Android, o IPA iOS (não assinado) e o instalador Windows.
+- **Antes**: cadastre os secrets `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` no repositório.
+- **Rodar manualmente**: Actions > "Build instaladores" > Run workflow (os arquivos ficam em *Artifacts*).
+- **Gerar uma Release**: `git tag v1.0.0 && git push origin v1.0.0`.
+- **APK assinado** (Play Store): cadastre também `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`.
+- **iOS**: instalar no iPhone ou publicar na App Store exige conta Apple Developer e assinatura.
 
 ## Identidade visual
 

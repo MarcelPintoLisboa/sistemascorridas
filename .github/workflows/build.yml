@@ -42,7 +42,10 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - uses: android-actions/setup-android@v3
+      # O runner ubuntu-latest já traz o Android SDK (ANDROID_HOME) com as licenças aceitas;
+      # o Gradle baixa sozinho a plataforma/build-tools que faltarem.
+      - name: Conferir Android SDK
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME"
 
       - name: Instalar dependências
         run: npm ci

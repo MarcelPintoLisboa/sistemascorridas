@@ -157,8 +157,8 @@ Deno.serve(async (req) => {
 
   const { data: userData } = await db.auth.getUser(authHeader.replace(/^Bearer\s+/i, ""));
   if (!userData.user) return resposta({ erro: "Sessão inválida" }, 401);
-  const { data: papel } = await db.rpc("estoque_papel");
-  if (!papel) return resposta({ erro: "Sem acesso ao sistema de estoque" }, 403);
+  const { data: podeUsar } = await db.rpc("estoque_tem_permissao", { p_permissao: "assistente:usar" });
+  if (!podeUsar) return resposta({ erro: "Seu perfil não tem acesso ao Assistente IA" }, 403);
 
   let body: { mensagem?: string; sessao_id?: string | null };
   try {

@@ -1,14 +1,23 @@
-export type Papel = "admin" | "gestor" | "operador" | "consulta";
 export type StatusProjeto = "planejamento" | "em_andamento" | "finalizado" | "cancelado";
 export type TipoMov = "entrada" | "saida" | "retorno" | "perda" | "baixa" | "ajuste";
 
+/** Perfil de acesso (Administrador, Gestor...) e suas permissões */
 export interface Perfil {
   id: string;
   nome: string;
+  descricao: string | null;
+  permissoes: string[];
+}
+
+/** Usuário com acesso ao sistema (tabela estoque_controle_acesso) */
+export interface Acesso {
+  id: string;
+  nome: string;
   email: string | null;
-  papel: Papel;
+  perfil_id: string;
   ativo: boolean;
   created_at: string;
+  perfil?: Perfil | null;
 }
 
 export interface Categoria {

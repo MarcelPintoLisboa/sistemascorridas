@@ -1,28 +1,23 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { BarChart3, Boxes, ClipboardList, History, LayoutDashboard, LogOut, Menu, MessageSquare, ScrollText, Users, X } from "lucide-react";
+import { BarChart3, Boxes, ClipboardList, History, LayoutDashboard, LogOut, Menu, MessageSquare, ScrollText, ShieldCheck, X } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
-import { NOME_PAPEL } from "../lib/format";
 import { Logo } from "./Logo";
 
 export function Layout() {
-  const { perfil, pode, sair } = useAuth();
+  const { acesso, perfil, pode, sair } = useAuth();
   const [aberto, setAberto] = useState(false);
 
   const itens = [
-    { para: "/", rotulo: "Painel", icone: LayoutDashboard, fim: true },
-    { para: "/projetos", rotulo: "Projetos", icone: ClipboardList },
-    { para: "/materiais", rotulo: "Materiais", icone: Boxes },
-    { para: "/movimentacoes", rotulo: "Movimentações", icone: History },
-    { para: "/relatorios", rotulo: "Relatórios", icone: BarChart3 },
-    { para: "/assistente", rotulo: "Assistente IA", icone: MessageSquare },
-    ...(pode("admin")
-      ? [
-          { para: "/usuarios", rotulo: "Usuários", icone: Users },
-          { para: "/logs", rotulo: "Logs", icone: ScrollText },
-        ]
-      : []),
-  ];
+    { para: "/", rotulo: "Painel", icone: LayoutDashboard, fim: true, ok: true },
+    { para: "/projetos", rotulo: "Projetos", icone: ClipboardList, ok: true },
+    { para: "/materiais", rotulo: "Materiais", icone: Boxes, ok: true },
+    { para: "/movimentacoes", rotulo: "Movimentações", icone: History, ok: true },
+    { para: "/relatorios", rotulo: "Relatórios", icone: BarChart3, ok: pode("relatorios:ver") },
+    { para: "/assistente", rotulo: "Assistente IA", icone: MessageSquare, ok: pode("assistente:usar") },
+    { para: "/acesso", rotulo: "Controle de acesso", icone: ShieldCheck, ok: pode("acesso:gerenciar") },
+    { para: "/logs", rotulo: "Logs", icone: ScrollText, ok: pode("logs:ver") },
+  ].filter((i) => i.ok);
 
   return (
     <div className="app">
@@ -44,8 +39,8 @@ export function Layout() {
         </nav>
         <div className="usuario">
           <div>
-            <strong>{perfil?.nome}</strong>
-            <small>{perfil ? NOME_PAPEL[perfil.papel] : ""}</small>
+            <strong>{acesso?.nome}</strong>
+            <small>{perfil?.nome ?? ""}</small>
           </div>
           <button className="btn-icone" onClick={sair} title="Sair"><LogOut size={18} /></button>
         </div>

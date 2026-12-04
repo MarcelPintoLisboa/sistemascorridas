@@ -301,3 +301,17 @@ a.card-num:hover { text-decoration: none; transform: translateY(-1px); }
   .grade-2 { grid-template-columns: 1fr 1fr; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ---------- Controle de acesso ---------- */
+.abas { margin-bottom: 1rem; flex-wrap: wrap; }
+.matriz th.centro, .matriz td.centro { text-align: center; }
+.matriz-perfil { display: flex; flex-direction: column; align-items: center; gap: .1rem; text-transform: none; letter-spacing: 0; }
+.matriz-perfil > span:first-child { font-size: .85rem; color: var(--cor-esc); font-weight: 700; }
+.matriz-perfil small { font-weight: 500; }
+.matriz-acoes { display: flex; gap: 2px; }
+.matriz-grupo td { background: var(--acento-claro); color: #4d6b0b; font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: .4rem .8rem; }
+.check-grande { width: 18px !important; height: 18px; cursor: pointer; }
+.grade-quem { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.grade-quem .cartao { margin: 0; }
+.chips { list-style: none; padding: 0; margin: .5rem 0 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.chips li { background: var(--cor-clara); color: var(--cor-esc); border-radius: 99px; padding: .25rem .7rem; font-size: .83rem; font-weight: 600; }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Send, Sparkles } from "lucide-react";
 import { msgErro, supabase } from "../lib/supabase";
 import { useAuth } from "../auth/AuthProvider";
-import { lerErroFuncao } from "./Usuarios";
+import { lerErroFuncao } from "../lib/funcoes";
 
 interface Msg { autor: "usuario" | "assistente" | "erro"; texto: string }
 

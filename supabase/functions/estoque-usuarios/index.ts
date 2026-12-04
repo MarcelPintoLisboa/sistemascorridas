@@ -1,6 +1,6 @@
 // Edge Function: estoque-usuarios
 // Cria novos usuários no Auth e concede o perfil do estoque, ou redefine senha.
-// Somente usuários com papel "admin" em estoque_perfis podem chamar.
+// Somente usuários cujo perfil tem a permissão "acesso:gerenciar" podem chamar.
 //
 // Deploy:  supabase functions deploy estoque-usuarios --project-ref gchvpknsxvxozbfmsplf
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -10,8 +10,6 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-
-const PAPEIS = ["admin", "gestor", "operador", "consulta"];
 
 function resposta(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -37,12 +35,13 @@ Deno.serve(async (req) => {
   if (userErr || !userData.user) return resposta({ erro: "Sessão inválida" }, 401);
 
   const { data: chamador } = await admin
-    .from("estoque_perfis")
-    .select("papel, ativo")
+    .from("estoque_controle_acesso")
+    .select("ativo, perfil:estoque_perfis(permissoes)")
     .eq("id", userData.user.id)
     .maybeSingle();
-  if (!chamador || !chamador.ativo || chamador.papel !== "admin") {
-    return resposta({ erro: "Somente administradores podem gerenciar usuários" }, 403);
+  const permissoes = (chamador?.perfil as unknown as { permissoes: string[] } | null)?.permissoes ?? [];
+  if (!chamador || !chamador.ativo || !permissoes.includes("acesso:gerenciar")) {
+    return resposta({ erro: "Seu perfil não permite gerenciar o controle de acesso" }, 403);
   }
 
   let body: Record<string, string>;
@@ -58,10 +57,11 @@ Deno.serve(async (req) => {
     const email = (body.email ?? "").trim().toLowerCase();
     const nome = (body.nome ?? "").trim();
     const senha = body.senha ?? "";
-    const papel = body.papel ?? "consulta";
+    const perfilId = body.perfil_id ?? "";
     if (!email || !nome) return resposta({ erro: "Nome e e-mail são obrigatórios" }, 400);
     if (senha.length < 8) return resposta({ erro: "A senha deve ter pelo menos 8 caracteres" }, 400);
-    if (!PAPEIS.includes(papel)) return resposta({ erro: "Papel inválido" }, 400);
+    const { data: perfil } = await admin.from("estoque_perfis").select("id, nome").eq("id", perfilId).maybeSingle();
+    if (!perfil) return resposta({ erro: "Perfil inválido" }, 400);
 
     const { data: criado, error } = await admin.auth.admin.createUser({
       email,
@@ -73,11 +73,11 @@ Deno.serve(async (req) => {
       return resposta({ erro: error?.message ?? "Falha ao criar usuário" }, 400);
     }
 
-    const { error: perfilErr } = await admin.from("estoque_perfis").upsert({
+    const { error: perfilErr } = await admin.from("estoque_controle_acesso").upsert({
       id: criado.user.id,
       nome,
       email,
-      papel,
+      perfil_id: perfil.id,
       ativo: true,
     });
     if (perfilErr) return resposta({ erro: perfilErr.message }, 400);
@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
       tabela: "auth",
       operacao: "CRIAR_USUARIO",
       registro_id: criado.user.id,
-      dados_novos: { email, nome, papel },
+      dados_novos: { email, nome, perfil: perfil.nome },
       usuario_id: userData.user.id,
       usuario_email: userData.user.email,
     });
@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
     if (senha.length < 8) return resposta({ erro: "A senha deve ter pelo menos 8 caracteres" }, 400);
 
     // Só permite redefinir senha de quem tem perfil no estoque
-    const { data: alvo } = await admin.from("estoque_perfis").select("id").eq("id", id).maybeSingle();
+    const { data: alvo } = await admin.from("estoque_controle_acesso").select("id").eq("id", id).maybeSingle();
     if (!alvo) return resposta({ erro: "Usuário não pertence ao sistema de estoque" }, 404);
 
     const { error } = await admin.auth.admin.updateUserById(id, { password: senha });

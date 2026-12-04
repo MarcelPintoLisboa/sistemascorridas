@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import type { ReactNode } from "react";
-import { AuthProvider, useAuth, type Permissao } from "./auth/AuthProvider";
+import { AuthProvider, useAuth } from "./auth/AuthProvider";
+import type { Permissao } from "./lib/permissoes";
 import { Layout } from "./components/Layout";
 import { Login, SemAcesso } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
@@ -11,7 +12,7 @@ import { Projetos } from "./pages/Projetos";
 import { ProjetoDetalhe } from "./pages/ProjetoDetalhe";
 import { Movimentacoes } from "./pages/Movimentacoes";
 import { Logs } from "./pages/Logs";
-import { Usuarios } from "./pages/Usuarios";
+import { ControleAcesso } from "./pages/ControleAcesso";
 import { Assistente } from "./pages/Assistente";
 import { Relatorios } from "./pages/Relatorios";
 
@@ -37,10 +38,10 @@ function Rotas() {
         <Route path="projetos" element={<Projetos />} />
         <Route path="projetos/:id" element={<ProjetoDetalhe />} />
         <Route path="movimentacoes" element={<Movimentacoes />} />
-        <Route path="relatorios" element={<Relatorios />} />
-        <Route path="assistente" element={<Assistente />} />
-        <Route path="usuarios" element={<Exige permissao="admin"><Usuarios /></Exige>} />
-        <Route path="logs" element={<Exige permissao="admin"><Logs /></Exige>} />
+        <Route path="relatorios" element={<Exige permissao="relatorios:ver"><Relatorios /></Exige>} />
+        <Route path="assistente" element={<Exige permissao="assistente:usar"><Assistente /></Exige>} />
+        <Route path="acesso" element={<Exige permissao="acesso:gerenciar"><ControleAcesso /></Exige>} />
+        <Route path="logs" element={<Exige permissao="logs:ver"><Logs /></Exige>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
