@@ -38,6 +38,15 @@ function Biometria() {
 
   const Icone = tipo && /face|facial/i.test(tipo) ? ScanFace : Fingerprint;
   const nome = tipo ?? "Face ID / biometria";
+  const nativo = Capacitor.isNativePlatform();
+  const podeUsar = nativo && !!tipo;
+  const motivo = !nativo
+    ? "Disponível no app para Android e iPhone. No computador o acesso é sempre com e-mail e senha."
+    : tipo === undefined
+      ? "Verificando o aparelho..."
+      : tipo === null
+        ? "Este aparelho não tem Face ID ou digital cadastrados. Cadastre nos ajustes do celular e volte aqui para habilitar."
+        : null;
 
   async function desligar() {
     await removerBiometria();
@@ -48,22 +57,14 @@ function Biometria() {
   return (
     <section className="cartao">
       <h2><Icone size={20} /> Entrar com {nome}</h2>
-      {!Capacitor.isNativePlatform() ? (
-        <p className="ajuda">Disponível no app para Android e iPhone. No computador o acesso é sempre com e-mail e senha.</p>
-      ) : tipo === undefined ? (
-        <p className="ajuda">Verificando o aparelho...</p>
-      ) : tipo === null ? (
-        <p className="ajuda">Este aparelho não tem biometria cadastrada. Cadastre o Face ID ou a digital nos ajustes do celular e volte aqui.</p>
-      ) : (
-        <>
-          <p className="ajuda">Entre no Estoque sem digitar a senha. Ela fica guardada com segurança neste aparelho (Keychain / Keystore) e só é usada depois que o {nome} confirma que é você.</p>
-          <label className="check">
-            <input type="checkbox" className="check-grande" checked={ligada}
-              onChange={(e) => { setMsg(null); if (e.target.checked) setPedirSenha(true); else desligar(); }} />
-            {ligada ? "Ligado neste aparelho" : "Desligado"}
-          </label>
-        </>
-      )}
+      <p className="ajuda">Entre no Estoque sem digitar a senha. Ela fica guardada com segurança neste aparelho (Keychain / Keystore) e só é usada depois que o {nome} confirma que é você.</p>
+      <label className={`interruptor ${podeUsar ? "" : "desabilitado"}`}>
+        <input type="checkbox" role="switch" checked={ligada} disabled={!podeUsar}
+          onChange={(e) => { setMsg(null); if (e.target.checked) setPedirSenha(true); else desligar(); }} />
+        <span className="trilho"><span className="bolinha" /></span>
+        <span>{ligada ? `${nome} habilitado neste aparelho` : `${nome} desabilitado`}</span>
+      </label>
+      {motivo && <p className="ajuda">{motivo}</p>}
       {msg && <div className={msg.tipo === "ok" ? "sucesso" : "erro"} style={{ marginTop: ".75rem" }}>{msg.texto}</div>}
       {pedirSenha && usuario && (
         <ConfirmarSenhaModal
