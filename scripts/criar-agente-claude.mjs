@@ -25,11 +25,6 @@ if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN && fs.ex
   if (valor && !/COLE-A-CHAVE/i.test(valor)) process.env.ANTHROPIC_API_KEY = valor;
 }
 
-if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
-  console.error('Coloque a chave no arquivo .env.local (linha  ANTHROPIC_API_KEY=sk-ant-...)  ou defina  $env:ANTHROPIC_API_KEY="sk-ant-..."   (crie em https://platform.claude.com/settings/keys)');
-  process.exit(1);
-}
-
 // agente: frontmatter YAML entre "---" + corpo em markdown = instruções (system)
 const md = fs.readFileSync(arq("claude/agents/assistente-estoque.md"), "utf8").replace(/\r\n/g, "\n");
 const m = md.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
@@ -37,6 +32,19 @@ if (!m) throw new Error("claude/agents/assistente-estoque.md sem cabeçalho --- 
 const def = YAML.parse(m[1]);
 const system = (def.system ?? m[2]).trim();
 const amb = YAML.parse(fs.readFileSync(arq("claude/environments/estoque-assistente.yaml"), "utf8"));
+const dados = { name: def.name, description: def.description ?? null, model: def.model, system, tools: def.tools ?? [] };
+
+// cópia da definição para a Edge Function (ela cria o agente sozinha se ainda não existir)
+fs.writeFileSync(arq("supabase/functions/estoque-assistente/agente.json"), JSON.stringify(dados, null, 2) + "\n");
+if (process.argv.includes("--so-json")) {
+  console.log("supabase/functions/estoque-assistente/agente.json atualizado.");
+  process.exit(0);
+}
+
+if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
+  console.error('Coloque a chave no arquivo .env.local (linha  ANTHROPIC_API_KEY=sk-ant-...)  ou defina  $env:ANTHROPIC_API_KEY="sk-ant-..."   (crie em https://platform.claude.com/settings/keys)');
+  process.exit(1);
+}
 
 const client = new Anthropic();
 const ids = fs.existsSync(ARQ_IDS) ? JSON.parse(fs.readFileSync(ARQ_IDS, "utf8")) : {};
@@ -52,7 +60,10 @@ try {
     console.log(`Ambiente já existe: ${ids.environment_id}`);
   }
 
-  const dados = { name: def.name, description: def.description ?? null, model: def.model, system, tools: def.tools ?? [] };
+  if (!ids.agent_id) {
+    // a Edge Function pode já ter criado o agente (mesmo nome) na primeira pergunta
+    for await (const a of client.beta.agents.list()) if (a.name === dados.name) { ids.agent_id = a.id; break; }
+  }
   if (!ids.agent_id) {
     const agente = await client.beta.agents.create(dados);
     ids.agent_id = agente.id;

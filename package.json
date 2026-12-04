@@ -16,7 +16,7 @@
     "ios": "npm run build && cap sync ios && cap open ios",
     "icones": "node scripts/gerar-icones.cjs",
     "claude:agente": "node scripts/criar-agente-claude.mjs",
-    "assistente:publicar": "npx --yes supabase@latest functions deploy estoque-assistente --project-ref gchvpknsxvxozbfmsplf --use-api --yes"
+    "assistente:publicar": "node scripts/criar-agente-claude.mjs --so-json && npx --yes supabase@latest functions deploy estoque-assistente --project-ref gchvpknsxvxozbfmsplf --use-api --yes"
   },
   "build": {
     "appId": "br.com.corridas.estoque",

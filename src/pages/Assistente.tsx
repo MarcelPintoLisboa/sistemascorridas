@@ -45,6 +45,8 @@ export function Assistente() {
       // função ainda não publicada no Supabase ou sem as chaves da Anthropic
       if (t === "FUNCAO_NAO_PUBLICADA") {
         t = "O Assistente IA ainda não foi publicado no servidor: a função estoque-assistente não existe no Supabase. O administrador precisa publicá-la (veja o README, seção Assistente IA).";
+      } else if (/SEM_CREDITO/.test(t)) {
+        t = "O Assistente IA está sem crédito. A conta da Anthropic (Claude) que o sistema usa ficou sem saldo. Peça ao administrador para colocar crédito em platform.claude.com > Settings > Billing; depois é só perguntar de novo.";
       } else if (/ESTOQUE_ASSISTENTE|ANTHROPIC_API_KEY|não configurad|secrets/i.test(t)) {
         t = "O Assistente IA está publicado, mas faltam as chaves do Claude no Supabase (ANTHROPIC_API_KEY, ESTOQUE_ASSISTENTE_AGENT_ID e ESTOQUE_ASSISTENTE_ENVIRONMENT_ID). Veja o README, seção Assistente IA.";
       }

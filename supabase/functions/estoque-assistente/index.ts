@@ -8,9 +8,12 @@
 // - Somente leitura: o assistente não registra movimentações.
 //
 // Secrets necessários (supabase secrets set ...):
-//   ANTHROPIC_API_KEY, ESTOQUE_ASSISTENTE_AGENT_ID, ESTOQUE_ASSISTENTE_ENVIRONMENT_ID
+//   ANTHROPIC_API_KEY, ESTOQUE_ASSISTENTE_ENVIRONMENT_ID
+//   ESTOQUE_ASSISTENTE_AGENT_ID (opcional: sem ele a função procura o agente pelo nome e,
+//   se não existir, cria a partir de agente.json, gerado do .md por `npm run assistente:publicar`)
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import agenteDef from "./agente.json" with { type: "json" };
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -24,6 +27,21 @@ const resposta = (body: unknown, status = 200) =>
 const PRAZO_MS = 120_000;
 
 const anthropic = new Anthropic(); // lê ANTHROPIC_API_KEY
+
+/** ID do agente: secret, ou o agente com o mesmo nome na conta, ou cria um novo (fica em cache). */
+let agenteEmCache: string | null = null;
+async function idDoAgente(): Promise<string> {
+  const doSecret = Deno.env.get("ESTOQUE_ASSISTENTE_AGENT_ID");
+  if (doSecret) return doSecret;
+  if (agenteEmCache) return agenteEmCache;
+  for await (const a of anthropic.beta.agents.list()) {
+    if (a.name === agenteDef.name) return (agenteEmCache = a.id);
+  }
+  // deno-lint-ignore no-explicit-any
+  const novo = await anthropic.beta.agents.create(agenteDef as any);
+  console.log(`Agente criado: ${novo.id}`);
+  return (agenteEmCache = novo.id);
+}
 
 // ---------------------------------------------------------------------------
 // Ferramentas (consultas somente leitura, executadas com o JWT do usuário)
@@ -140,9 +158,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return resposta({ erro: "Método não permitido" }, 405);
 
-  const AGENT_ID = Deno.env.get("ESTOQUE_ASSISTENTE_AGENT_ID");
   const ENV_ID = Deno.env.get("ESTOQUE_ASSISTENTE_ENVIRONMENT_ID");
-  if (!AGENT_ID || !ENV_ID || !Deno.env.get("ANTHROPIC_API_KEY")) {
+  if (!ENV_ID || !Deno.env.get("ANTHROPIC_API_KEY")) {
     return resposta({ erro: "Assistente não configurado no servidor (secrets do Claude ausentes)." }, 500);
   }
 
@@ -181,7 +198,7 @@ Deno.serve(async (req) => {
     }
     if (!sessaoId) {
       const sessao = await anthropic.beta.sessions.create({
-        agent: AGENT_ID,
+        agent: await idDoAgente(),
         environment_id: ENV_ID,
         title: `Estoque - ${userData.user.email ?? userData.user.id}`,
       });
@@ -217,6 +234,11 @@ Deno.serve(async (req) => {
           break;
         case "session.status_terminated":
           throw new Error("A sessão do assistente foi encerrada. Inicie uma nova conversa.");
+        default: {
+          // erro dentro da sessão (ex.: créditos acabaram no meio da conversa)
+          const e = ev as { type: string; error?: { message?: string }; message?: string };
+          if (e.type === "session.error") throw new Error(e.error?.message ?? e.message ?? "Erro na sessão do assistente");
+        }
       }
     }
 
@@ -230,6 +252,10 @@ Deno.serve(async (req) => {
     return resposta({ sessao_id: sessaoId, resposta: partes.join("\n\n") });
   } catch (err) {
     if (controle.signal.aborted) return resposta({ erro: "O assistente demorou demais para responder. Tente novamente." }, 504);
+    // conta da Anthropic sem créditos: o app mostra o aviso para colocar crédito
+    if (/credit balance|billing|insufficient.*(credit|fund)|purchase credits/i.test(String((err as { message?: string })?.message ?? err))) {
+      return resposta({ erro: "SEM_CREDITO" }, 402);
+    }
     if (err instanceof Anthropic.RateLimitError) return resposta({ erro: "Muitas perguntas ao mesmo tempo. Aguarde alguns segundos." }, 429);
     if (err instanceof Anthropic.AuthenticationError) return resposta({ erro: "Chave da API do Claude inválida no servidor." }, 500);
     if (err instanceof Anthropic.NotFoundError) return resposta({ erro: "Agente/ambiente do Claude não encontrado. Verifique os IDs nos secrets." }, 500);
