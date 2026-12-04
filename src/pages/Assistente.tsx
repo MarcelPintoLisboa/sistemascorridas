@@ -43,8 +43,10 @@ export function Assistente() {
     if (error || data?.erro) {
       let t: string = data?.erro ?? (await lerErroFuncao(error)) ?? msgErro(error);
       // função ainda não publicada no Supabase ou sem as chaves da Anthropic
-      if (/not found|failed to send|404|ESTOQUE_ASSISTENTE|ANTHROPIC_API_KEY|não configurad/i.test(t)) {
-        t = "O Assistente IA ainda não está configurado no servidor. O administrador precisa publicar a função estoque-assistente no Supabase e cadastrar a chave da Anthropic (veja o README, seção Assistente IA).";
+      if (t === "FUNCAO_NAO_PUBLICADA") {
+        t = "O Assistente IA ainda não foi publicado no servidor: a função estoque-assistente não existe no Supabase. O administrador precisa publicá-la (veja o README, seção Assistente IA).";
+      } else if (/ESTOQUE_ASSISTENTE|ANTHROPIC_API_KEY|não configurad|secrets/i.test(t)) {
+        t = "O Assistente IA está publicado, mas faltam as chaves do Claude no Supabase (ANTHROPIC_API_KEY, ESTOQUE_ASSISTENTE_AGENT_ID e ESTOQUE_ASSISTENTE_ENVIRONMENT_ID). Veja o README, seção Assistente IA.";
       }
       return setMsgs((m) => [...m, { autor: "erro", texto: t }]);
     }
