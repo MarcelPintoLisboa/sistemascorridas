@@ -31,11 +31,13 @@ const amb = YAML.parse(fs.readFileSync(arq("claude/environments/estoque-assisten
 
 const client = new Anthropic();
 const ids = fs.existsSync(ARQ_IDS) ? JSON.parse(fs.readFileSync(ARQ_IDS, "utf8")) : {};
+const salvar = () => fs.writeFileSync(ARQ_IDS, JSON.stringify(ids, null, 2) + "\n");
 
 try {
   if (!ids.environment_id) {
     const env = await client.beta.environments.create({ name: amb.name, config: amb.config });
     ids.environment_id = env.id;
+    salvar(); // guarda já, para não criar outro ambiente se o passo seguinte falhar
     console.log(`Ambiente criado: ${env.id}`);
   } else {
     console.log(`Ambiente já existe: ${ids.environment_id}`);
@@ -52,13 +54,14 @@ try {
     console.log(`Agente atualizado: ${agente.id} (versão ${agente.version})`);
   }
 
-  fs.writeFileSync(ARQ_IDS, JSON.stringify(ids, null, 2) + "\n");
+  salvar();
   console.log(`\nIDs gravados em claude/ids-agente.json. Cadastre no Supabase (Edge Functions > Secrets):`);
   console.log(`  ESTOQUE_ASSISTENTE_AGENT_ID        = ${ids.agent_id}`);
   console.log(`  ESTOQUE_ASSISTENTE_ENVIRONMENT_ID  = ${ids.environment_id}`);
   console.log(`  ANTHROPIC_API_KEY                  = (a mesma chave sk-ant-... usada aqui)`);
 } catch (e) {
-  if (e instanceof Anthropic.AuthenticationError) console.error("Chave da Anthropic inválida. Confira a ANTHROPIC_API_KEY.");
+  if (/credit balance/i.test(String(e?.message))) console.error("A conta da Anthropic está sem créditos. Compre créditos em https://platform.claude.com/settings/billing e rode de novo.");
+  else if (e instanceof Anthropic.AuthenticationError) console.error("Chave da Anthropic inválida. Confira a ANTHROPIC_API_KEY.");
   else if (e instanceof Anthropic.PermissionDeniedError) console.error(`Sem permissão: ${e.message}`);
   else if (e instanceof Anthropic.APIError) console.error(`Erro da Anthropic (${e.status}): ${e.message}`);
   else console.error(e);
