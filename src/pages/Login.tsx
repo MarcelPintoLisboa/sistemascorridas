@@ -58,7 +58,7 @@ export function Login() {
           tentativasErradas.current += 1;
           setSenhaErr("Senha incorreta. Confira e tente de novo.");
           if (tentativasErradas.current >= 3) {
-            setAviso({ tipo: "info", texto: "Não lembra a senha? Enviamos um link para você criar uma nova.", acao: { titulo: "Esqueci minha senha", onClick: onForgot } });
+            onForgot();
           }
         }
       } else {
@@ -69,15 +69,14 @@ export function Login() {
     }
   }
 
-  async function onForgot() {
-    const v = validar(email, "xxxxxx");
-    if (v.email) {
-      setEmailErr(v.email === "Informe seu e-mail" ? "Informe seu e-mail para recuperar a senha" : v.email);
-      return;
-    }
-    setAviso(null);
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase());
-    setAviso(error ? { tipo: "erro", texto: error.message } : { tipo: "ok", texto: "Enviamos um link de recuperação para seu e-mail. Se não conseguir usar o link, peça ao administrador uma senha provisória." });
+  // O link de recuperação por e-mail abre o endereço configurado no Supabase (compartilhado
+  // com outros sistemas), não este app. Por isso a senha nova é uma senha provisória gerada
+  // pelo administrador em Controle de acesso; no próximo acesso a pessoa cria a própria senha.
+  function onForgot() {
+    setAviso({
+      tipo: "info",
+      texto: "Esqueceu a senha? Peça ao administrador do Estoque uma senha provisória (Controle de acesso > ícone da chave). No próximo acesso você cria uma senha nova.",
+    });
   }
 
   return (
