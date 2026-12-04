@@ -1,4 +1,4 @@
-# Estoque Corridas
+# Estoque Corpore Sano
 
 Controle de entradas e saídas de equipamentos por **projeto** (cada corrida).
 Uma única base de código React + TypeScript roda como:
@@ -12,7 +12,7 @@ Backend: **Supabase** (o mesmo banco dos outros sistemas). Todas as tabelas, vie
 ## Funcionalidades
 
 - **Login e controle de acesso** (validado no banco via RLS, não só na tela):
-  - `estoque_usuarios`: cadastro de quem tem acesso (mesma estrutura de usuários do sistema Corre+: nome, e-mail, telefone, cidade, `trocar_senha` etc.), ligado ao login do Supabase Auth pelo `user_id`.
+  - `estoque_usuarios`: cadastro de quem tem acesso (nome, e-mail, telefone, cidade, `trocar_senha` etc.), ligado ao login do Supabase Auth pelo `user_id`.
   - `estoque_perfis`: os perfis e as permissões de cada um, editáveis na tela **Controle de acesso** (matriz de permissões e aba "Quem acessa o quê").
   - Perfis iniciais: Administrador (tudo), Gestor, Operador e Consulta.
   - **Relatórios e indicadores**: só o perfil Administrador, por padrão.
@@ -37,7 +37,7 @@ No **SQL Editor** do projeto `gchvpknsxvxozbfmsplf`, rode em ordem:
 
 Os scripts só criam objetos `estoque_*`, o bucket `estoque-materiais` e políticas próprias. Não alteram tabelas dos outros sistemas.
 
-### Autenticação (igual ao Corre+)
+### Autenticação
 
 - **Administrador geral**: o e-mail definido em `estoque_admin_geral_email()` (hoje `mapl11@hotmail.com`) tem sempre todas as permissões. No primeiro login o cadastro dele é criado sozinho. Para trocar, edite essa função.
 - **Demais usuários**: o administrador cadastra na tela **Controle de acesso** (nome, e-mail, telefone e perfil). O sistema gera uma **senha provisória** para passar à pessoa.
@@ -111,6 +111,7 @@ O workflow `.github/workflows/build.yml` gera o APK Android, o IPA iOS (não ass
 ## Identidade visual
 
 - **Logo**: salve como `public/logo.png`. Ela aparece no login, no menu e como ícone.
+- **Ícone do app** (Windows, Android, iOS): `assets/icon.svg`. Os PNGs em `assets/`, `build/icon.png` e `public/icon.png` são gerados a partir dele; o workflow aplica no Android/iOS com `@capacitor/assets`.
 - **Cores**: o bloco `TEMA` no topo de `src/styles.css` (`--cor`, `--cor-esc`, `--cor-clara`, `--lateral`).
 
 ## Estrutura

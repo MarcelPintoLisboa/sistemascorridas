@@ -3,7 +3,7 @@ import { supabase } from "../lib/supabase";
 import { Logo } from "../components/Logo";
 import { LoginError, useAuth } from "../auth/AuthProvider";
 
-// Mesmo fluxo de login do Corre+: validação por campo, descobre se o erro é no
+// Login: validação por campo, descobre se o erro é no
 // e-mail ou na senha, e oferece "Esqueci minha senha" depois de 3 tentativas.
 
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

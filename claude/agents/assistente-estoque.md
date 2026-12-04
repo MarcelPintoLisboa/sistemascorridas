@@ -1,5 +1,5 @@
 ---
-name: Assistente Estoque Corridas
+name: Assistente Estoque Corpore Sano
 description: Responde perguntas sobre o estoque de equipamentos, projetos (corridas) e movimentações.
 model: claude-opus-5-5
 tools:

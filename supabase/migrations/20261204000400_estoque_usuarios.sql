@@ -1,8 +1,8 @@
 -- =====================================================================
--- AUTENTICAÇÃO NO MESMO MODELO DO CORRE+ (corre_usuarios)
+-- AUTENTICAÇÃO E CADASTRO DE USUÁRIOS DO ESTOQUE
 --
---  * estoque_usuarios: um registro por pessoa (mesma estrutura de corre_usuarios;
---    no lugar de "role" fica "perfil_id", ligado aos perfis com permissões).
+--  * estoque_usuarios: um registro por pessoa (nome, e-mail, telefone...;
+--    "perfil_id" liga aos perfis com permissões).
 --  * Administrador geral fixo (estoque_admin_geral_email): sempre Administrador e ativo.
 --  * O admin cadastra a pessoa pelo e-mail com senha provisória (estoque_criar_usuario):
 --    o login nasce confirmado e no 1º acesso a pessoa cria a própria senha (trocar_senha).
@@ -10,7 +10,7 @@
 --  * estoque_minha_conta() roda a cada entrada: liga o cadastro ao login (user_id)
 --    e devolve a situação (ok | desativado | nao_confirmado | sem_acesso).
 --  * Apagar o cadastro apaga também o login, se ele for só do Estoque.
---  * Diferente do Corre+, não há autocadastro: só entra quem o admin cadastrar
+--  * Não há autocadastro: só entra quem o admin cadastrar
 --    (o banco é compartilhado e o estoque tem valores financeiros).
 --
 -- Substitui a tabela estoque_controle_acesso (os dados são copiados).

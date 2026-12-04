@@ -9,7 +9,7 @@ export interface Perfil {
   permissoes: string[];
 }
 
-/** Usuário com acesso ao sistema (tabela estoque_usuarios - mesma estrutura do corre_usuarios) */
+/** Usuário com acesso ao sistema (tabela estoque_usuarios) */
 export interface Usuario {
   id: string;
   user_id: string | null;

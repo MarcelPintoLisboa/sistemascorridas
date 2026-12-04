@@ -4,8 +4,8 @@ import { supabase } from "../lib/supabase";
 import type { Permissao } from "../lib/permissoes";
 import type { Perfil, Usuario } from "../lib/types";
 
-// Mesmo modelo de autenticação do Corre+ (AuthProvider + corre_minha_conta),
-// com estoque_usuarios e perfis com permissões.
+// Autenticação: a cada entrada, estoque_minha_conta liga o login ao cadastro em
+// estoque_usuarios e devolve a situação da conta e o perfil com as permissões.
 
 interface AuthCtx {
   session: Session | null;

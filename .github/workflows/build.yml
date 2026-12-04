@@ -72,6 +72,8 @@ jobs:
           # Permissões de câmera / fotos para o cadastro de materiais
           MANIFEST=android/app/src/main/AndroidManifest.xml
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>#' "$MANIFEST"
+          # Ícone e splash do app (arquivos em assets/)
+          npx --yes @capacitor/assets generate --android --iconBackgroundColor "#17469e" --splashBackgroundColor "#17469e" --splashBackgroundColorDark "#0e2f6e"
           npx cap sync android
 
       - name: Compilar APK
@@ -91,11 +93,11 @@ jobs:
               -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
               -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
               -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-            cp app/build/outputs/apk/release/*.apk ../saida/estoque-corridas-android.apk
+            cp app/build/outputs/apk/release/*.apk ../saida/estoque-corpore-sano-android.apk
           else
             echo "::warning::Sem keystore configurada: gerando APK de debug (instalável, mas não serve para a Play Store)."
             ./gradlew assembleDebug
-            cp app/build/outputs/apk/debug/*.apk ../saida/estoque-corridas-android-debug.apk
+            cp app/build/outputs/apk/debug/*.apk ../saida/estoque-corpore-sano-android-debug.apk
           fi
 
       - uses: actions/upload-artifact@v4
@@ -132,6 +134,8 @@ jobs:
           PLIST=ios/App/App/Info.plist
           plutil -insert NSCameraUsageDescription -string "Usada para fotografar os materiais do estoque." "$PLIST"
           plutil -insert NSPhotoLibraryUsageDescription -string "Usada para anexar fotos dos materiais." "$PLIST"
+          # Ícone e splash do app (arquivos em assets/)
+          npx --yes @capacitor/assets generate --ios --iconBackgroundColor "#17469e" --splashBackgroundColor "#17469e" --splashBackgroundColorDark "#0e2f6e"
           npx cap sync ios
 
       - name: Compilar (sem assinatura)
@@ -144,7 +148,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           mkdir -p "$RUNNER_TEMP/Payload" "$GITHUB_WORKSPACE/saida"
           cp -R "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" "$RUNNER_TEMP/Payload/"
-          cd "$RUNNER_TEMP" && zip -qr "$GITHUB_WORKSPACE/saida/estoque-corridas-ios-unsigned.ipa" Payload
+          cd "$RUNNER_TEMP" && zip -qr "$GITHUB_WORKSPACE/saida/estoque-corpore-sano-ios-unsigned.ipa" Payload
 
       - uses: actions/upload-artifact@v4
         with:

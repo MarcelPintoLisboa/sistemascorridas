@@ -51,7 +51,7 @@ export function ControleAcesso() {
 const nomeDe = (u: Usuario) => u.full_name || u.email;
 
 // ---------------------------------------------------------------------------
-// Usuários (mesmo modelo do Corre+: o administrador cadastra e o sistema gera
+// Usuários (o administrador cadastra e o sistema gera
 // uma senha provisória; no 1º acesso a pessoa cria a própria senha)
 // ---------------------------------------------------------------------------
 function AbaUsuarios({ usuarios, perfis, recarregar, setErro }: {
