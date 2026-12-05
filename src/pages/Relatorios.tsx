@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Download, Printer, Table2, BarChart3 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useRealtime } from "../lib/realtime";
-import { baixarCsv } from "../lib/csv";
+import { baixarCsv, imprimirPdf, podeImprimir } from "../lib/csv";
 import { fmtData, fmtDataHora, fmtMoeda, fmtNum, NOME_STATUS, NOME_TIPO } from "../lib/format";
 import { StatusBadge, TipoBadge } from "../components/Badges";
 import { BarrasHorizontais, ColunasMensais } from "../components/Graficos";
@@ -157,6 +157,44 @@ export function Relatorios({ modo = "relatorios" }: { modo?: "relatorios" | "ind
   const perdas = useMemo(() => movs.filter((m) => m.tipo === "perda" || m.tipo === "baixa"), [movs]);
   const fmtMedida = medida === "valor" ? fmtMoedaCurta : fmtNum;
 
+  /** Um CSV com tudo o que a tela de indicadores mostra, em blocos */
+  function csvIndicadores() {
+    const pct = (n: number | null) => (n == null ? "" : `${n}%`);
+    baixarCsv("indicadores", [
+      ["Indicadores", `Período: ${fmtData(de)} a ${fmtData(ate)}`],
+      [],
+      ["Indicador", "Valor", "Detalhe"],
+      ["Patrimônio em equipamentos (R$)", ind.patrimonio, `${ind.unidades} unidades`],
+      ["No depósito (R$)", ind.deposito, ind.patrimonio ? pct(Math.round((ind.deposito / ind.patrimonio) * 100)) + " do patrimônio" : ""],
+      ["Em uso nos projetos (R$)", ind.emUso, `${ind.ocupacao}% das unidades fora`],
+      ["Perdas e baixas no período (R$)", ind.valorPerdas, `${ind.qtdPerdas} unidades`],
+      ["Taxa de retorno no período", pct(ind.taxaRetorno), "retornado ÷ enviado"],
+      ["Materiais abaixo do mínimo", ind.abaixoMinimo, ""],
+      ["Materiais sem preço", ind.semPreco, ""],
+      [],
+      ["Projetos no período", "Valor", "Detalhe"],
+      ["Receita dos projetos (R$)", fin.receita, `${fin.lista.length} projeto(s)`],
+      ["Resultado (R$)", fin.resultado, "receita − perdas"],
+      ["Margem", pct(fin.margem), "resultado ÷ receita"],
+      ["Valor médio por projeto (R$)", fin.ticket, "projetos com valor informado"],
+      ["Perdas nos projetos (R$)", fin.perdas, ""],
+      ["Projetos finalizados", fin.finalizados, `de ${fin.lista.length}`],
+      ["Projetos sem valor informado", fin.semValor, ""],
+      [],
+      ["Estoque por categoria", "Materiais", "Unidades", "Valor (R$)"],
+      ...porCategoria.map((c) => [c.rotulo, c.itens, c.qtd, c.valor]),
+      [],
+      [`Saídas × retornos por mês (${medida === "valor" ? "R$" : "unidades"})`, "Saídas", "Retornos"],
+      ...porMes.map((m) => [m.mes, m.saida, m.retorno]),
+      [],
+      ["Receita por mês do evento", "Projetos", "Receita (R$)", "Resultado (R$)"],
+      ...fin.porMes.map((m) => [m.rotulo, m.n, m.receita, m.resultado]),
+      [],
+      ["Projetos de maior valor", "Data", "Valor (R$)", "Perdas (R$)", "Resultado (R$)"],
+      ...fin.ranking.map((p) => [p.nome, fmtData(p.data_evento), p.valor_contratado, p.valor_perdido, p.resultado]),
+    ]);
+  }
+
   return (
     <div className="relatorios">
       <div className="cabecalho">
@@ -165,7 +203,8 @@ export function Relatorios({ modo = "relatorios" }: { modo?: "relatorios" | "ind
           <p className="ajuda">Valores calculados pelo preço unitário cadastrado em cada material.</p>
         </div>
         <div className="acoes nao-imprimir">
-          <button className="btn" onClick={() => window.print()}><Printer size={16} /> Imprimir / PDF</button>
+          {modo === "indicadores" && <button className="btn" onClick={csvIndicadores}><Download size={16} /> CSV</button>}
+          {podeImprimir() && <button className="btn" onClick={() => imprimirPdf(modo)}><Printer size={16} /> Imprimir / PDF</button>}
         </div>
       </div>
 

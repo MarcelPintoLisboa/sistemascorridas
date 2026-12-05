@@ -98,10 +98,18 @@ jobs:
               -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
             cp app/build/outputs/apk/release/*.apk ../saida/estoque-corpore-sano-android.apk
           else
-            echo "::warning::Sem keystore configurada: gerando APK de debug (instalável, mas não serve para a Play Store)."
+            # Sem keystore de release: APK de debug assinado SEMPRE com a mesma chave
+            # (.github/android/debug.keystore). Antes, cada build gerava uma chave nova
+            # e o Android recusava instalar por cima da versão anterior ("App não instalado").
+            echo "::warning::Sem keystore de release: gerando APK de debug com a chave fixa do repositório (instala no celular; não serve para a Play Store)."
+            mkdir -p "$HOME/.android"
+            cp ../.github/android/debug.keystore "$HOME/.android/debug.keystore"
             ./gradlew assembleDebug
-            cp app/build/outputs/apk/debug/*.apk ../saida/estoque-corpore-sano-android-debug.apk
+            cp app/build/outputs/apk/debug/*.apk ../saida/estoque-corpore-sano-android.apk
           fi
+          # confere se o APK saiu assinado (v2/v3) antes de publicar
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$APKSIGNER" verify --print-certs ../saida/*.apk
 
       - uses: actions/upload-artifact@v4
         with:

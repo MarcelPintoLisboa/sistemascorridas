@@ -109,6 +109,15 @@ O workflow `.github/workflows/build.yml` gera o APK Android, o IPA iOS (não ass
 - **Rodar manualmente**: Actions > "Build instaladores" > Run workflow (os arquivos ficam em *Artifacts*).
 - **Gerar uma Release**: `git tag v1.0.0 && git push origin v1.0.0`.
 - **APK assinado** (Play Store): cadastre também `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`.
+  Sem eles, o APK é assinado com a chave fixa `.github/android/debug.keystore` (mesma assinatura em todas as versões, para atualizar por cima).
+
+### Instalar o APK no Android (Android 8 ou mais novo)
+
+1. Na Release do GitHub, baixe **`estoque-corpore-sano-android.apk`** pelo celular. Se baixou de *Artifacts* no Actions, vem um `.zip`: extraia antes.
+2. Abra o arquivo. Quando o Android pedir, permita **"Instalar apps desconhecidos"** para o navegador ou o gerenciador de arquivos usado.
+3. Se o **Play Protect** avisar "App não verificado/desconhecido": toque em **Mais detalhes → Instalar mesmo assim**. Se bloquear, abra a Play Store → foto do perfil → **Play Protect → ⚙ → desative "Verificar apps"** só durante a instalação.
+4. **Xiaomi/Redmi/POCO**: em Configurações → Privacidade/Segurança, permita a instalação e desligue a "verificação de segurança" ao instalar.
+5. **"App não instalado" / "conflita com um pacote existente"**: desinstale a versão antiga do app e instale de novo. Isso acontece uma única vez, ao passar para a versão 1.4.1 (que trocou para a assinatura fixa).
 - **iOS**: instalar no iPhone ou publicar na App Store exige conta Apple Developer e assinatura.
 
 ## Identidade visual

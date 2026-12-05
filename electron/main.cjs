@@ -1,5 +1,42 @@
-const { app, BrowserWindow, shell, Menu, dialog } = require("electron");
+const { app, BrowserWindow, shell, Menu, dialog, ipcMain } = require("electron");
 const path = require("path");
+const fs = require("fs/promises");
+
+// ---------------------------------------------------------------- PDF e CSV (chamados pelo preload.cjs)
+function nomeSeguro(nome) {
+  return String(nome).replace(/[\\/:*?"<>|]+/g, "-").slice(0, 120) || "arquivo";
+}
+
+ipcMain.handle("estoque:salvar-pdf", async (e, nome) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: "Salvar PDF",
+    defaultPath: path.join(app.getPath("documents"), nomeSeguro(nome) + ".pdf"),
+    filters: [{ name: "PDF", extensions: ["pdf"] }],
+  });
+  if (canceled || !filePath) return { ok: false, cancelado: true };
+  const pdf = await e.sender.printToPDF({
+    pageSize: "A4",
+    printBackground: true,
+    preferCSSPageSize: true, // usa o @page do styles.css (margens)
+  });
+  await fs.writeFile(filePath, pdf);
+  shell.openPath(filePath);
+  return { ok: true, caminho: filePath };
+});
+
+ipcMain.handle("estoque:salvar-arquivo", async (e, nome, conteudo) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const ext = path.extname(nome).slice(1) || "csv";
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: "Salvar arquivo",
+    defaultPath: path.join(app.getPath("documents"), nomeSeguro(nome)),
+    filters: [{ name: ext.toUpperCase(), extensions: [ext] }],
+  });
+  if (canceled || !filePath) return { ok: false, cancelado: true };
+  await fs.writeFile(filePath, conteudo, "utf8");
+  return { ok: true, caminho: filePath };
+});
 
 // Link do e-mail "Redefinir senha" (estoque-corpore-sano://recuperar#access_token=...) abre este app
 const ESQUEMA = "estoque-corpore-sano";
@@ -43,7 +80,10 @@ function criarJanela() {
     minWidth: 900,
     minHeight: 600,
     title: "Estoque - Corpore Sano Esportes",
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: {
+      contextIsolation: true, nodeIntegration: false, sandbox: true,
+      preload: path.join(__dirname, "preload.cjs"),
+    },
   });
   janela = win;
   win.on("closed", () => { janela = null; });
