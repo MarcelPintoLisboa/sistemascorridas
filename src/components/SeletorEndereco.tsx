@@ -8,11 +8,13 @@ import type { Endereco, TipoEndereco } from "../lib/types";
 
 /**
  * Campo para escolher um endereço do cadastro (com botão para cadastrar um novo na hora).
+ * `uso` mostra só os endereços marcados para aparecer em materiais ou em projetos.
  * `tipo` deixa os endereços desse tipo no topo da lista e é o tipo sugerido no cadastro.
  */
-export function SeletorEndereco({ value, onChange, tipo = "evento", vazio = "Sem endereço" }: {
+export function SeletorEndereco({ value, onChange, uso, tipo = "evento", vazio = "Sem endereço" }: {
   value: string;
   onChange: (id: string, endereco: Endereco | null) => void;
+  uso: "materiais" | "projetos";
   tipo?: TipoEndereco;
   vazio?: string;
 }) {
@@ -28,9 +30,11 @@ export function SeletorEndereco({ value, onChange, tipo = "evento", vazio = "Sem
   useEffect(() => { carregar(); }, [carregar]);
 
   const atual = lista.find((e) => e.id === value) ?? null;
-  // ativos do tipo pedido primeiro; o endereço atual aparece mesmo se estiver inativo
+  // ativos e marcados para este cadastro (tipo pedido primeiro);
+  // o endereço atual aparece mesmo se estiver inativo ou desmarcado
+  const marcado = (e: Endereco) => (uso === "materiais" ? e.usar_materiais : e.usar_projetos) ?? true;
   const opcoes = lista
-    .filter((e) => e.ativo || e.id === value)
+    .filter((e) => (e.ativo && marcado(e)) || e.id === value)
     .sort((a, b) => Number(b.tipo === tipo) - Number(a.tipo === tipo) || a.nome.localeCompare(b.nome));
   const texto = enderecoTexto(atual);
 
@@ -51,6 +55,7 @@ export function SeletorEndereco({ value, onChange, tipo = "evento", vazio = "Sem
       {novo && (
         <EnderecoModal
           tipoPadrao={tipo}
+          usoObrigatorio={uso}
           aoFechar={() => setNovo(false)}
           aoSalvar={(e) => { setLista((l) => [...l, e]); onChange(e.id, e); }}
         />

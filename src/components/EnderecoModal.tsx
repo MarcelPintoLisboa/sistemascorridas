@@ -8,9 +8,14 @@ import type { Endereco, TipoEndereco } from "../lib/types";
 const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"];
 
 /** Incluir / editar um endereço (com busca pelo CEP) */
-export function EnderecoModal({ endereco, tipoPadrao = "evento", aoFechar, aoSalvar }: {
+/** Onde um endereço novo aparece, conforme o tipo (depósito -> materiais; evento -> projetos; outro -> os dois) */
+const usoDoTipo = (t: TipoEndereco) => ({ usar_materiais: t !== "evento", usar_projetos: t !== "deposito" });
+
+export function EnderecoModal({ endereco, tipoPadrao = "evento", usoObrigatorio, aoFechar, aoSalvar }: {
   endereco?: Endereco | null;
   tipoPadrao?: TipoEndereco;
+  /** cadastrado a partir do campo de materiais/projetos: já nasce aparecendo lá */
+  usoObrigatorio?: "materiais" | "projetos";
   aoFechar: () => void;
   aoSalvar: (e: Endereco) => void;
 }) {
@@ -26,6 +31,12 @@ export function EnderecoModal({ endereco, tipoPadrao = "evento", aoFechar, aoSal
     uf: endereco?.uf ?? "",
     referencia: endereco?.referencia ?? "",
     ativo: endereco?.ativo ?? true,
+    ...(endereco
+      ? { usar_materiais: endereco.usar_materiais ?? true, usar_projetos: endereco.usar_projetos ?? true }
+      : {
+          ...usoDoTipo(tipoPadrao),
+          ...(usoObrigatorio === "materiais" ? { usar_materiais: true } : usoObrigatorio === "projetos" ? { usar_projetos: true } : {}),
+        }),
   });
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -61,6 +72,7 @@ export function EnderecoModal({ endereco, tipoPadrao = "evento", aoFechar, aoSal
       nome: f.nome.trim(), tipo: f.tipo, cep: limpo(f.cep), logradouro: limpo(f.logradouro), numero: limpo(f.numero),
       complemento: limpo(f.complemento), bairro: limpo(f.bairro), cidade: limpo(f.cidade), uf: f.uf || null,
       referencia: limpo(f.referencia), ativo: f.ativo,
+      usar_materiais: f.usar_materiais, usar_projetos: f.usar_projetos,
     };
     const r = endereco
       ? await supabase.from("estoque_enderecos").update(dados).eq("id", endereco.id).select("*").single()
@@ -68,6 +80,7 @@ export function EnderecoModal({ endereco, tipoPadrao = "evento", aoFechar, aoSal
     setSalvando(false);
     if (r.error) {
       return setErro(r.error.code === "23505" ? "Já existe um endereço com esse nome."
+        : /usar_materiais|usar_projetos/.test(r.error.message) ? "Falta rodar no Supabase a migration 20261204000800_estoque_enderecos_uso.sql."
         : /estoque_enderecos/.test(r.error.message) ? "Falta rodar no Supabase a migration 20261204000600_estoque_enderecos.sql."
         : msgErro(r.error));
     }
@@ -83,7 +96,11 @@ export function EnderecoModal({ endereco, tipoPadrao = "evento", aoFechar, aoSal
             <input value={f.nome} onChange={set("nome")} placeholder="Ex.: Depósito principal, Parque Ibirapuera" autoFocus />
           </label>
           <label>Tipo
-            <select value={f.tipo} onChange={set("tipo")}>
+            <select value={f.tipo} onChange={(e) => {
+              const t = e.target.value as TipoEndereco;
+              // endereço novo: ao trocar o tipo, sugere onde ele aparece
+              setF((x) => ({ ...x, tipo: t, ...(endereco ? {} : usoDoTipo(t)) }));
+            }}>
               {(Object.keys(NOME_TIPO_ENDERECO) as TipoEndereco[]).map((t) => <option key={t} value={t}>{NOME_TIPO_ENDERECO[t]}</option>)}
             </select>
           </label>
@@ -109,6 +126,18 @@ export function EnderecoModal({ endereco, tipoPadrao = "evento", aoFechar, aoSal
           <label className="check" style={{ alignSelf: "end" }}>
             <input type="checkbox" checked={f.ativo} onChange={(e) => setF((x) => ({ ...x, ativo: e.target.checked }))} /> Ativo
           </label>
+          <fieldset className="col-2 aparece-em">
+            <legend>Aparece para escolha em</legend>
+            <label className="check">
+              <input type="checkbox" checked={f.usar_materiais} onChange={(e) => setF((x) => ({ ...x, usar_materiais: e.target.checked }))} />
+              Cadastro de materiais <small>(depósito)</small>
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={f.usar_projetos} onChange={(e) => setF((x) => ({ ...x, usar_projetos: e.target.checked }))} />
+              Cadastro de projetos <small>(local do evento)</small>
+            </label>
+            {!f.usar_materiais && !f.usar_projetos && <small className="txt-alerta">Não vai aparecer em nenhum cadastro.</small>}
+          </fieldset>
           <label className="col-2">Ponto de referência / observações<textarea rows={2} value={f.referencia} onChange={set("referencia")} /></label>
         </div>
         {buscando && <p className="ajuda">Buscando o CEP...</p>}

@@ -47,6 +47,10 @@ export interface Endereco {
   uf: string | null;
   referencia: string | null;
   ativo: boolean;
+  /** aparece no cadastro de materiais (depósito) */
+  usar_materiais: boolean;
+  /** aparece no cadastro de projetos (local do evento) */
+  usar_projetos: boolean;
 }
 
 export interface Categoria {

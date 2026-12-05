@@ -66,7 +66,7 @@ function AbaUsuarios({ usuarios, perfis, recarregar, setErro }: {
   const [filtro, setFiltro] = useState("");
   const [busca, setBusca] = useState("");
 
-  async function atualizar(u: Usuario, dados: Partial<Pick<Usuario, "perfil_id" | "ativo">>) {
+  async function atualizar(u: Usuario, dados: Partial<Pick<Usuario, "perfil_id" | "ativo" | "trocar_senha">>) {
     setErro("");
     const { error } = await supabase.from("estoque_usuarios").update(dados).eq("id", u.id);
     if (error) setErro(msgErro(error));
@@ -116,7 +116,13 @@ function AbaUsuarios({ usuarios, perfis, recarregar, setErro }: {
                   <td><input type="checkbox" checked={u.ativo} disabled={souEu} onChange={(e) => atualizar(u, { ativo: e.target.checked })} /></td>
                   <td>
                     {!u.user_id ? <small>Aguardando 1º acesso</small>
-                      : u.trocar_senha ? <small className="txt-alerta">Senha provisória</small>
+                      : u.trocar_senha ? (
+                        <span className="situacao-provisoria">
+                          <small className="txt-alerta">Senha provisória</small>
+                          <button className="btn-link" title="Liberar: a pessoa continua com a senha atual, sem precisar trocar"
+                            onClick={() => atualizar(u, { trocar_senha: false })}>Ativar</button>
+                        </span>
+                      )
                       : <small>Ativo</small>}
                   </td>
                   <td className="acoes-linha">
@@ -139,14 +145,14 @@ function AbaUsuarios({ usuarios, perfis, recarregar, setErro }: {
 }
 
 /** Mostra a senha provisória para o administrador passar à pessoa */
-function SenhaGerada({ email, senha }: { email: string; senha: string }) {
+function SenhaGerada({ email, senha, provisoria = true }: { email: string; senha: string; provisoria?: boolean }) {
   const [copiado, setCopiado] = useState(false);
   return (
     <div className="form">
-      <p>Passe estes dados para a pessoa. No primeiro acesso ela vai criar uma senha só dela.</p>
+      <p>Passe estes dados para a pessoa. {provisoria ? "No primeiro acesso ela vai criar uma senha só dela." : "Ela entra com esta senha normalmente."}</p>
       <div className="email-acesso"><small>E-MAIL DE ACESSO</small><strong>{email}</strong></div>
       <div className="senha-gerada">{senha}</div>
-      <button type="button" className="btn" onClick={() => navigator.clipboard?.writeText(`E-mail: ${email}\nSenha provisória: ${senha}`).then(() => setCopiado(true))}>
+      <button type="button" className="btn" onClick={() => navigator.clipboard?.writeText(`E-mail: ${email}\n${provisoria ? "Senha provisória" : "Senha"}: ${senha}`).then(() => setCopiado(true))}>
         {copiado ? "Copiado ✓" : "Copiar e-mail e senha"}
       </button>
     </div>
@@ -158,32 +164,69 @@ function NovoUsuarioModal({ perfis, aoFechar, aoSalvar }: { perfis: Perfil[]; ao
   const [email, setEmail] = useState("");
   const [telefone, setTelefone] = useState("");
   const [perfilId, setPerfilId] = useState(perfis.find((p) => p.nome === "Operador")?.id ?? perfis[0]?.id ?? "");
-  const [senha, setSenha] = useState(() => generatePassword());
+  const [modo, setModo] = useState<"gerar" | "digitar">("gerar");
+  const [gerada, setGerada] = useState(() => generatePassword());
+  const [digitada, setDigitada] = useState("");
+  const [confirma, setConfirma] = useState("");
+  const [ativo, setAtivo] = useState(true);
+  const [exigirTroca, setExigirTroca] = useState(true);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
-  const [resultado, setResultado] = useState<"criado" | "ja_tinha_conta" | null>(null);
+  const [resultado, setResultado] = useState<{ status: "criado" | "ja_tinha_conta"; senha: string } | null>(null);
   const perfil = perfis.find((p) => p.id === perfilId);
+
+  function trocarModo(m: "gerar" | "digitar") {
+    setModo(m);
+    setErro("");
+    // senha escolhida pelo administrador normalmente já é a definitiva
+    setExigirTroca(m === "gerar");
+  }
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
-    setSalvando(true);
     setErro("");
+    if (!nome.trim()) return setErro("Informe o nome.");
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setErro("Informe um e-mail válido.");
+    const senha = modo === "gerar" ? gerada : digitada;
+    if (modo === "digitar") {
+      if (senha.length < 6) return setErro("A senha deve ter pelo menos 6 caracteres.");
+      if (senha !== confirma) return setErro("As senhas não conferem.");
+    }
+    setSalvando(true);
     const { data, error } = await supabase.rpc("estoque_criar_usuario", {
       p_email: email.trim().toLowerCase(), p_full_name: nome.trim(), p_perfil_id: perfilId, p_password: senha,
     });
-    if (!error && telefone.trim() && data?.usuario_id) {
-      await supabase.from("estoque_usuarios").update({ phone: telefone.trim() }).eq("id", data.usuario_id);
+    if (error) {
+      setSalvando(false);
+      return setErro(msgErro(error));
+    }
+    const status: "criado" | "ja_tinha_conta" = data?.status === "ja_tinha_conta" ? "ja_tinha_conta" : "criado";
+    // situação inicial: ativo/inativo, senha provisória ou definitiva, telefone
+    if (data?.usuario_id) {
+      const ajuste: Record<string, unknown> = { ativo };
+      if (status === "criado") ajuste.trocar_senha = exigirTroca;
+      if (telefone.trim()) ajuste.phone = telefone.trim();
+      const { error: e2 } = await supabase.from("estoque_usuarios").update(ajuste).eq("id", data.usuario_id);
+      if (e2) {
+        setSalvando(false);
+        aoSalvar();
+        return setErro(`Usuário criado, mas não foi possível definir a situação: ${msgErro(e2)}. Ajuste na lista.`);
+      }
     }
     setSalvando(false);
-    if (error) return setErro(msgErro(error));
-    setResultado(data?.status === "ja_tinha_conta" ? "ja_tinha_conta" : "criado");
+    setResultado({ status, senha });
     aoSalvar();
   }
 
   if (resultado) {
     return (
       <Modal titulo="Usuário cadastrado" aoFechar={aoFechar}>
-        {resultado === "criado" ? <SenhaGerada email={email.trim().toLowerCase()} senha={senha} /> : (
+        {resultado.status === "criado" ? (
+          <>
+            <SenhaGerada email={email.trim().toLowerCase()} senha={resultado.senha} provisoria={exigirTroca} />
+            {!ativo && <p className="ajuda txt-alerta">O usuário foi cadastrado como inativo: ele só entra depois de ativado na lista.</p>}
+          </>
+        ) : (
           <p>Este e-mail já tinha login nos outros sistemas da empresa. O acesso ao Estoque foi liberado e a pessoa entra com a <strong>mesma senha</strong> que já usa.</p>
         )}
         <div className="acoes"><button className="btn primario" onClick={aoFechar}>Concluir</button></div>
@@ -193,7 +236,7 @@ function NovoUsuarioModal({ perfis, aoFechar, aoSalvar }: { perfis: Perfil[]; ao
 
   return (
     <Modal titulo="Cadastrar usuário" aoFechar={aoFechar}>
-      <form className="form" onSubmit={salvar}>
+      <form className="form" onSubmit={salvar} noValidate>
         <label>Nome completo<input value={nome} onChange={(e) => setNome(e.target.value)} required autoFocus /></label>
         <label>E-mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label>Telefone<input type="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="opcional" /></label>
@@ -207,11 +250,32 @@ function NovoUsuarioModal({ perfis, aoFechar, aoSalvar }: { perfis: Perfil[]; ao
             Poderá: {perfil.permissoes.length ? PERMISSOES.filter((x) => perfil.permissoes.includes(x.chave)).map((x) => x.nome).join(", ") : "somente consultar"}.
           </p>
         )}
-        <label>Senha provisória
-          <div className="linha-senha">
-            <input value={senha} readOnly className="senha-mono" />
-            <button type="button" className="btn" title="Gerar outra" onClick={() => setSenha(generatePassword())}><RefreshCw size={16} /></button>
-          </div>
+
+        <div className="segmentado">
+          <button type="button" className={modo === "gerar" ? "ativo" : ""} onClick={() => trocarModo("gerar")}>Gerar senha</button>
+          <button type="button" className={modo === "digitar" ? "ativo" : ""} onClick={() => trocarModo("digitar")}>Digitar a senha</button>
+        </div>
+        {modo === "gerar" ? (
+          <label>Senha gerada
+            <div className="linha-senha">
+              <input value={gerada} readOnly className="senha-mono" />
+              <button type="button" className="btn" title="Gerar outra" onClick={() => setGerada(generatePassword())}><RefreshCw size={16} /></button>
+            </div>
+          </label>
+        ) : (
+          <>
+            <label>Senha<CampoSenha autoComplete="new-password" placeholder="mínimo 6 caracteres" value={digitada} onChange={(e) => { setDigitada(e.target.value); setErro(""); }} /></label>
+            <label>Confirmar senha<CampoSenha autoComplete="new-password" value={confirma} onChange={(e) => { setConfirma(e.target.value); setErro(""); }} /></label>
+          </>
+        )}
+
+        <label className="check">
+          <input type="checkbox" checked={exigirTroca} onChange={(e) => setExigirTroca(e.target.checked)} />
+          Pedir para a pessoa criar uma senha nova no primeiro acesso
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} />
+          Usuário ativo (já pode entrar no sistema)
         </label>
         <p className="ajuda">Se o e-mail já tiver login nos outros sistemas da empresa, a senha dele continua a mesma.</p>
         {erro && <div className="erro">{erro}</div>}

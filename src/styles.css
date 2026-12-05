@@ -116,6 +116,10 @@ small { color: var(--suave); }
 .btn.tipo-btn-entrada { background: var(--acento-esc); border-color: var(--acento-esc); color: #fff; }
 .btn-icone { background: none; border: none; cursor: pointer; padding: .4rem; border-radius: 8px; color: var(--suave); display: inline-flex; }
 .btn-icone:hover { background: var(--cor-clara); color: var(--cor); }
+.btn-link { background: none; border: none; padding: 0; cursor: pointer; color: var(--cor); font: inherit; font-size: .8rem; font-weight: 650; text-decoration: underline; }
+.aparece-em { border: 1px solid var(--borda); border-radius: 10px; padding: .55rem .8rem .65rem; margin: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; align-items: center; }
+.aparece-em legend { font-size: .85rem; font-weight: 600; padding: 0 .3rem; }
+.situacao-provisoria { display: inline-flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .acoes { display: flex; gap: .5rem; justify-content: flex-end; flex-wrap: wrap; align-items: center; }
 .acoes.esquerda { justify-content: flex-start; margin-top: 1rem; }
 .acoes-linha { display: flex; gap: .3rem; justify-content: flex-end; flex-wrap: wrap; }

@@ -156,7 +156,7 @@ export function MaterialForm() {
           <label>Unidade<input value={f.unidade} onChange={set("unidade")} placeholder="un, m, kg, par..." /></label>
           <label>Estoque mínimo<input type="number" min={0} value={f.estoque_minimo} onChange={set("estoque_minimo")} /></label>
           <label>Depósito
-            <SeletorEndereco value={f.endereco_id} tipo="deposito" vazio="Escolha o depósito"
+            <SeletorEndereco value={f.endereco_id} uso="materiais" tipo="deposito" vazio="Escolha o depósito"
               onChange={(id) => setF((x) => ({ ...x, endereco_id: id }))} />
           </label>
           <label>Posição no depósito<input value={f.localizacao} onChange={set("localizacao")} placeholder="Ex.: Galpão A, prateleira 3" /></label>

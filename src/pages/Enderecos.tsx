@@ -8,6 +8,13 @@ import { EnderecoModal } from "../components/EnderecoModal";
 import type { Endereco, TipoEndereco } from "../lib/types";
 
 type Uso = { projetos: number; materiais: number };
+type Aparece = "" | "materiais" | "projetos" | "ambos" | "nenhum";
+
+/** "Materiais e projetos", "Materiais", "Projetos" ou "Nenhum" */
+function apareceEm(e: Endereco) {
+  const m = e.usar_materiais ?? true, p = e.usar_projetos ?? true;
+  return m && p ? "Materiais e projetos" : m ? "Materiais" : p ? "Projetos" : "Nenhum";
+}
 
 export function Enderecos() {
   const { pode } = useAuth();
@@ -17,6 +24,7 @@ export function Enderecos() {
   const [busca, setBusca] = useState("");
   const [tipo, setTipo] = useState<"" | TipoEndereco>("");
   const [inativos, setInativos] = useState(false);
+  const [aparece, setAparece] = useState<Aparece>("");
   const [editar, setEditar] = useState<Endereco | "novo" | null>(null);
   const [erro, setErro] = useState("");
 
@@ -40,8 +48,13 @@ export function Enderecos() {
     const b = busca.trim().toLowerCase();
     return lista.filter((e) =>
       (inativos || e.ativo) && (!tipo || e.tipo === tipo) &&
+      (!aparece
+        || (aparece === "materiais" && e.usar_materiais)
+        || (aparece === "projetos" && e.usar_projetos)
+        || (aparece === "ambos" && e.usar_materiais && e.usar_projetos)
+        || (aparece === "nenhum" && !e.usar_materiais && !e.usar_projetos)) &&
       (!b || e.nome.toLowerCase().includes(b) || enderecoTexto(e).toLowerCase().includes(b)));
-  }, [lista, busca, tipo, inativos]);
+  }, [lista, busca, tipo, inativos, aparece]);
 
   async function excluir(e: Endereco) {
     const u = uso[e.id];
@@ -60,7 +73,7 @@ export function Enderecos() {
       <div className="cabecalho">
         <div>
           <h1><MapPin size={24} /> Endereços</h1>
-          <p className="ajuda">Depósitos e locais de evento. Projetos e materiais usam os endereços cadastrados aqui.</p>
+          <p className="ajuda">Depósitos e locais de evento. Em cada endereço, escolha se ele aparece no cadastro de materiais, no de projetos, nos dois ou em nenhum.</p>
         </div>
         {podeEditar && <button className="btn primario" onClick={() => setEditar("novo")}><Plus size={18} /> Novo endereço</button>}
       </div>
@@ -71,13 +84,20 @@ export function Enderecos() {
           <option value="">Todos os tipos</option>
           {(Object.keys(NOME_TIPO_ENDERECO) as TipoEndereco[]).map((t) => <option key={t} value={t}>{NOME_TIPO_ENDERECO[t]}</option>)}
         </select>
+        <select value={aparece} onChange={(e) => setAparece(e.target.value as Aparece)}>
+          <option value="">Aparece em: todos</option>
+          <option value="materiais">Aparece em materiais</option>
+          <option value="projetos">Aparece em projetos</option>
+          <option value="ambos">Aparece nos dois</option>
+          <option value="nenhum">Não aparece em nenhum</option>
+        </select>
         <label className="check"><input type="checkbox" checked={inativos} onChange={(e) => setInativos(e.target.checked)} /> Mostrar inativos</label>
       </div>
 
       {erro && <div className="erro">{erro}</div>}
       <div className="tabela-wrap cartao">
         <table>
-          <thead><tr><th>Nome</th><th>Tipo</th><th>Endereço</th><th>Uso</th><th></th></tr></thead>
+          <thead><tr><th>Nome</th><th>Tipo</th><th>Aparece em</th><th>Endereço</th><th>Uso</th><th></th></tr></thead>
           <tbody>
             {filtrada.map((e) => {
               const texto = enderecoTexto(e);
@@ -87,6 +107,7 @@ export function Enderecos() {
                 <tr key={e.id} className={!e.ativo ? "inativo" : ""}>
                   <td><strong>{e.nome}</strong>{e.referencia && <small className="bloco">{e.referencia}</small>}</td>
                   <td>{NOME_TIPO_ENDERECO[e.tipo]}</td>
+                  <td className={apareceEm(e) === "Nenhum" ? "ajuda" : ""}>{apareceEm(e)}</td>
                   <td>{texto || <span className="ajuda">Sem endereço completo</span>}</td>
                   <td><small>{u ? [u.projetos && `${u.projetos} projeto(s)`, u.materiais && `${u.materiais} material(is)`].filter(Boolean).join(" · ") : "-"}</small></td>
                   <td className="acoes-linha">
@@ -97,7 +118,7 @@ export function Enderecos() {
                 </tr>
               );
             })}
-            {filtrada.length === 0 && <tr><td colSpan={5} className="vazio">Nenhum endereço cadastrado.</td></tr>}
+            {filtrada.length === 0 && <tr><td colSpan={6} className="vazio">Nenhum endereço cadastrado.</td></tr>}
           </tbody>
         </table>
       </div>

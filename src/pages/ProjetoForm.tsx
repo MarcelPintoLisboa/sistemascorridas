@@ -79,7 +79,7 @@ export function ProjetoFormModal({ projeto, aoFechar, aoSalvar }: {
             <input inputMode="decimal" value={f.valor_contratado} onChange={set("valor_contratado")} placeholder="Quanto vai receber, ex.: 15.000,00" />
           </label>
           <label className="col-2">Local do evento
-            <SeletorEndereco value={f.endereco_id} tipo="evento" vazio="Escolha o local do evento"
+            <SeletorEndereco value={f.endereco_id} uso="projetos" tipo="evento" vazio="Escolha o local do evento"
               onChange={(id, e) => setF((x) => ({ ...x, endereco_id: id, local: e?.nome ?? "" }))} />
           </label>
           <label>Data do evento<input type="date" value={f.data_evento} onChange={set("data_evento")} /></label>
