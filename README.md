@@ -119,6 +119,19 @@ O workflow `.github/workflows/build.yml` gera o APK Android, o IPA iOS (não ass
 3. Se o **Play Protect** avisar "App não verificado/desconhecido": toque em **Mais detalhes → Instalar mesmo assim**. Se bloquear, abra a Play Store → foto do perfil → **Play Protect → ⚙ → desative "Verificar apps"** só durante a instalação.
 4. **Xiaomi/Redmi/POCO**: em Configurações → Privacidade/Segurança, permita a instalação e desligue a "verificação de segurança" ao instalar.
 5. **"App não instalado" / "conflita com um pacote existente"**: desinstale a versão antiga do app e instale de novo. Isso acontece uma única vez, ao passar para a versão 1.4.1 (que trocou para a assinatura fixa).
+
+### Instalar no Mac (macOS 12 ou mais novo)
+
+1. Na Release do GitHub, baixe o `.dmg` do seu Mac:
+   - **`estoque-corpore-sano-mac-arm64.dmg`**: Macs com chip Apple (M1, M2, M3, M4). Veja em  → Sobre este Mac → "Chip".
+   - **`estoque-corpore-sano-mac-x64.dmg`**: Macs com processador Intel.
+2. Abra o `.dmg` e arraste **Estoque Corpore Sano** para a pasta **Aplicativos**.
+3. Na primeira vez, o Mac avisa que não pode verificar o desenvolvedor (o app não é notarizado pela Apple). Clique em **OK**, abra **Ajustes do Sistema → Privacidade e Segurança**, role até o aviso do app e clique em **Abrir Mesmo Assim**. Nas próximas vezes abre direto.
+4. Se aparecer **"está danificado e não pode ser aberto"**, abra o Terminal e rode:
+   `xattr -cr "/Applications/Estoque Corpore Sano.app"`. Depois abra de novo.
+5. Para atualizar, baixe o `.dmg` da versão nova e arraste por cima (substituir).
+
+- **Mac sem avisos** (assinado e notarizado): exige conta Apple Developer (US$ 99/ano) e os certificados nos secrets do repositório.
 - **iOS**: instalar no iPhone ou publicar na App Store exige conta Apple Developer e assinatura.
 
 ## Identidade visual

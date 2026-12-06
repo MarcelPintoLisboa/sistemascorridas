@@ -1,4 +1,4 @@
-# Gera os instaladores: Android (APK), iOS (IPA não assinado) e Windows (instalador .exe).
+# Gera os instaladores: Android (APK), iOS (IPA não assinado), Windows (instalador .exe) e macOS (.dmg).
 #
 # Como rodar:
 #   - Manual: aba Actions > "Build instaladores" > Run workflow
@@ -203,10 +203,48 @@ jobs:
           path: |
             release/*.exe
 
+  mac:
+    name: macOS (instalador .dmg)
+    needs: verificar
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      # Gera dois .dmg: Apple Silicon (arm64: M1/M2/M3/M4) e Intel (x64).
+      # Sem conta Apple Developer: assinatura ad-hoc ("identity": "-" no package.json),
+      # sem notarização. No 1º uso o Mac pede para liberar em Ajustes > Privacidade e Segurança.
+      - name: Build web + instalador
+        run: |
+          npm run build
+          npx electron-builder --mac --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Conferir assinatura
+        run: |
+          for app in release/mac*/*.app; do
+            echo "== $app"; lipo -archs "$app/Contents/MacOS/"* || true
+            codesign --verify --deep --verbose=1 "$app"
+          done
+          ls -lh release/*.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: release/*.dmg
+
   release:
     name: Publicar Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [android, ios, windows]
+    needs: [android, ios, windows, mac]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
